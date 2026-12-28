@@ -20,3 +20,13 @@ For Android run npm run android then npx cap open android with an installed Andr
 
 ### Optional Supabase adapter
 Use a dedicated project. In a single SQL transaction apply supabase/schema.sql followed by supabase/sync.sql before committing. The first file alone has no RLS. The second restricts domain tables and the scorecard to server access and creates an authenticated, per-user snapshot table. Define VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY locally, never a privileged key. After integrating Supabase Auth, call syncSnapshot from src/services/sync.ts explicitly for a single account in the live workspace. fetchSnapshot returns remote data for inspection. The adapter refuses divergent histories and does not automatically import, merge or replicate individual relational rows. No credentials are bundled. Agent integrations should call agentApi with the correct actor inside a trusted application context.
+
+## ניהול תיקיות וספירה תקופתית
+
+במסך מלאי לחצו על ״תיקייה חדשה״. פתחו תיקייה כדי ליצור בתוכה עוד תיקיות או מוצרים. לחצו על שם תיקיית אב בנתיב כדי לחזור אליה. סמל העיפרון ליד הנתיב מאפשר שינוי שם או העברה. מחיקה מותרת רק בתיקייה ריקה. מוצרים שהיו קיימים לפני העדכון נשארים ברמה הראשית. אפשר לסמן כמה מוצרים, לבחור יעד ולהעביר יחד.
+
+פתחו את התיקייה ולחצו על ״התחלת ספירה״. הספירה כוללת את כל צאצאי התיקייה בלי תלות בחיפוש ובסינון. לספירה של כל הישיבה התחילו מ״כל המלאי״. כל לחיצה על ״תואם״ או אישור כמות בסימן ✓ נשמרת במכשיר. כמות שהוקלדה ולא אושרה עדיין לא נשמרה. סינון ״טרם נספרו״ משאיר על המסך רק את העבודה שנותרה.
+
+דרך ״ספירות״ אפשר להמשיך ספירה קיימת או לעיין בדוח היסטורי. בסיום בחרו בשמירת דוח בלבד או באישור תיקון המלאי. אם הכמות או היחידה השתנו מאז תחילת הספירה, שמרו את הדוח ופתחו ספירה חדשה. כדי לתקן ספירה סגורה יש לבטל קודם את הסיום ביומן הפעולות.
+
+For Supabase installations apply supabase/inventory.sql after schema.sql and sync.sql. Dexie v2 upgrades existing local databases automatically. No external DB migration runs on startup.

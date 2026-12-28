@@ -194,7 +194,7 @@ export default function App({ s }: { s: State }) {
                     : "ניהול " + pages[page]}
               </small>
             </div>
-            {page < 7 && (
+            {page !== 1 && page < 7 && (
               <button
                 className="primary"
                 onClick={() => open({ kind: adds[page] })}

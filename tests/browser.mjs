@@ -122,6 +122,42 @@ try {
     .or(page.locator("article strong").filter({ hasText: "76" }))
     .first()
     .waitFor();
+  for (const name of ["מטבח", "מדף"]) {
+    await click("תיקייה חדשה");
+    await page.fill("[name=name]", name);
+    await click("שמירת תיקייה");
+    await page.locator(".foldergrid button").filter({ hasText: name }).click();
+  }
+  await click("כל המלאי");
+  await page.locator(".productrow input").first().check();
+  await page.locator("[name=target]").selectOption({ label: "מטבח / מדף" });
+  await click("העברת 1 מוצרים");
+  await page
+    .locator(".productrow small")
+    .filter({ hasText: "מטבח / מדף" })
+    .first()
+    .waitFor();
+  await page.locator(".foldergrid button").filter({ hasText: "מטבח" }).click();
+  await click("התחלת ספירה");
+  await page.locator(".countrow input").fill("72");
+  await page.locator(".countrow .primary").click();
+  await page.getByText(/נספרו 72/).waitFor();
+  await page.reload();
+  await click("מלאי");
+  await click("ספירות (1 פתוחות)");
+  await page.locator(".inventory .row").first().click();
+  await page.getByText(/נספרו 72/).waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.screenshot({ path: "../../work/count.png" });
+  await click("סיום ועדכון מלאי");
+  await click("אישור");
+  await page.getByText("המלאי עודכן", { exact: true }).waitFor();
+  await click("חזרה למלאי");
+  await page.locator(".productrow strong").filter({ hasText: "72" }).waitFor();
   await click("עוד");
   await click("מעבר להדגמה");
   await page.locator(".metrics").waitFor();

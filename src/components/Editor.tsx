@@ -1,3 +1,4 @@
+import { tree } from "../services/tree";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { X, Plus, Trash2, Star } from "lucide-react";
 import type { State, Tables } from "../types/database";
@@ -111,6 +112,7 @@ export default function Editor({
   close: (message?: string) => void;
 }) {
   const [s] = useState(live);
+  const folders = tree(s);
   const { kind: k, uid, source, key } = edit,
     dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -196,6 +198,7 @@ export default function Editor({
             {
               ...(p ?? product(name)),
               name,
+              folder_id: str("folder") || null,
               category: required("category"),
               unit: required("unit"),
               current_qty: p?.current_qty ?? num("qty"),
@@ -375,6 +378,17 @@ export default function Editor({
         {k === "מוצר" && (
           <>
             <Field label="שם המוצר" name="name" value={p?.name} />
+            <label>
+              תיקייה
+              <select name="folder" defaultValue={p?.folder_id || source || ""}>
+                <option value="">כל המלאי</option>
+                {folders.options.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {folders.path(f.id)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="pair">
               <Field label="קטגוריה" name="category" value={p?.category} />
               <Field

@@ -196,3 +196,4 @@ left join receiving_reviews r on r.supplier_id = s.id
 group by s.id, s.name;
 
 ```
+Inventory extension: nested folders with stable IDs, sibling uniqueness, no cycles, optional product folder, bulk assignment, recursive count snapshots independent of search filters, per-line confirmation including zero, progress and history, report-only or atomic reconciliation, stale quantity and unit protection, audit and undo. SQL additions in supabase/inventory.sql.

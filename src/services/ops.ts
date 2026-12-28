@@ -51,7 +51,7 @@ export function scores(s: State): SupplierScorecard[] {
     };
   });
 }
-function movement(
+export function movement(
   s: State,
   uid: string,
   delta: number,

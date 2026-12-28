@@ -1,3 +1,4 @@
+import Inventory from "./Inventory";
 import { useState, type ReactNode } from "react";
 import { Pencil, Trash2, Search, Undo2 } from "lucide-react";
 import { save, now } from "../db/localDb";
@@ -13,6 +14,9 @@ import { summary, scores, convert, start, toggle } from "../services/ops";
 import { type Props, adds } from "./App";
 import { dateLabel } from "./Home";
 const entities: Record<string, string> = {
+  inventory_folders: "תיקיות",
+  stock_counts: "ספירות מלאי",
+  stock_lines: "ספירת פריט",
   products: "מלאי",
   orders: "הזמנות",
   tickets: "תקלות",
@@ -84,6 +88,8 @@ export default function Lists({
     6: kinds,
     7: entities,
   };
+  if (page === 1)
+    return <Inventory s={s} open={open} run={run} initial={initial} />;
   const sc = scores(s);
   return (
     <>
@@ -119,49 +125,6 @@ export default function Lists({
           </select>
         )}
       </div>
-      {page === 1 && (
-        <Cards>
-          {s.products
-            .filter(
-              (p) =>
-                match(p.name, p.category, supplier(p.preferred_supplier_id)) &&
-                (!filter || low.includes(p)),
-            )
-            .map((p) => (
-              <article key={p.id}>
-                <header>
-                  <h2>{p.name}</h2>
-                  {tools(p.id, "products")}
-                </header>
-                <small>
-                  {p.category} · {supplier(p.preferred_supplier_id)}
-                </small>
-                <p>
-                  <strong>{p.current_qty}</strong> {p.unit} · מינימום{" "}
-                  {p.min_qty}{" "}
-                  {low.includes(p) && <em className="red">מלאי נמוך</em>}
-                </p>
-                <small>
-                  {p.last_unit_price != null &&
-                    "₪" + p.last_unit_price + " ליחידה "}
-                  {p.notes}
-                </small>
-                <div className="actions">
-                  {(["עדכון מלאי", "רישום פחת", "הזמנה"] as const).map(
-                    (kind) => (
-                      <button
-                        key={kind}
-                        onClick={() => open({ kind, uid: p.id })}
-                      >
-                        {kind}
-                      </button>
-                    ),
-                  )}
-                </div>
-              </article>
-            ))}
-        </Cards>
-      )}
       {page === 2 && (
         <Cards>
           {s.orders

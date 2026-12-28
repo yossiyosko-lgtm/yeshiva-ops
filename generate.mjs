@@ -1,5 +1,7 @@
 import fs from "node:fs";
-let sql = fs.readFileSync("supabase/schema.sql", "utf8"),
+let sql =
+    fs.readFileSync("supabase/schema.sql", "utf8") +
+    fs.readFileSync("supabase/inventory.sql", "utf8"),
   names = [],
   code =
     "export type Actor='user'|'gpt_agent'|'claude_agent'\nexport interface Tables {\n";
@@ -8,6 +10,7 @@ for (let [, name, body] of sql.matchAll(
 )) {
   names.push(name);
   code += name + ": {\n";
+  if (name === "products") code += "folder_id?: string | null\n";
   for (let line of body.trim().split("\n")) {
     let [key, t] = line.trim().replace(/,$/, "").split(" ");
     let type =

@@ -1,10 +1,19 @@
+import { validateTree } from "../services/tree";
 import Dexie from "dexie";
 import { names, type Tables, type State, type Actor } from "../types/database";
 export const demo =
   typeof window === "undefined" ||
   window.localStorage.getItem("ops-workspace") !== "live";
 export const db = new Dexie(demo ? "YeshivaOps" : "YeshivaOpsLive");
-db.version(1).stores(Object.fromEntries(names.map((n) => [n, "id"])));
+db.version(1).stores(
+  Object.fromEntries(names.slice(0, 11).map((n) => [n, "id"])),
+);
+db.version(2).stores({
+  inventory_folders: "id,parent_id",
+  stock_counts: "id,created_at",
+  stock_lines: "id,count_id",
+  products: "id,folder_id",
+});
 export const id = () => crypto.randomUUID();
 export const now = () => new Date().toISOString();
 export const read = () =>
@@ -39,6 +48,7 @@ export function change(
         audit_logs: before.audit_logs,
       };
     mutate(s);
+    validateTree(s);
     const old: Entry[] = [],
       next: Entry[] = [];
     for (const k of names) {
@@ -51,6 +61,13 @@ export function change(
         const v = b.get(uid) ?? null,
           w = a.get(uid) ?? null;
         if (equal(v, w)) continue;
+        if (k === "stock_lines" && w && "count_id" in w)
+          check(
+            before.stock_counts.some(
+              (c) => c.id === w.count_id && c.status === "open",
+            ),
+            "יש לבטל תחילה את סיום הספירה",
+          );
         old.push({ key: k, id: uid, value: w });
         next.push({ key: k, id: uid, value: v });
         if (v) await db.table(k).put(v);
@@ -63,6 +80,9 @@ export function change(
       preferred_supplier_id: "suppliers",
       backup_supplier_id: "suppliers",
       assigned_supplier_id: "suppliers",
+      folder_id: "inventory_folders",
+      parent_id: "inventory_folders",
+      count_id: "stock_counts",
       product_id: "products",
       linked_product_id: "products",
       order_id: "orders",
@@ -84,19 +104,17 @@ export function change(
         Date.parse(before.audit_logs[0]?.created_at || "1970-01-01") + 1,
       ),
     ).toISOString();
-    await db
-      .table("audit_logs")
-      .add({
-        id: id(),
-        entity_type: key,
-        entity_id: entity,
-        action,
-        old_data: old,
-        new_data: next,
-        reason,
-        actor,
-        created_at: stamp,
-      } satisfies Tables["audit_logs"]);
+    await db.table("audit_logs").add({
+      id: id(),
+      entity_type: key,
+      entity_id: entity,
+      action,
+      old_data: old,
+      new_data: next,
+      reason,
+      actor,
+      created_at: stamp,
+    } satisfies Tables["audit_logs"]);
   });
 }
 export function undo(log: Tables["audit_logs"]) {

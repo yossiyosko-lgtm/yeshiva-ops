@@ -751,3 +751,198 @@ aside .mobile:hover {
     gap: 4px;
   }
 }
+.inventory {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.inventory .toolbar {
+  margin: 0;
+}
+.invbar,
+.crumbs,
+.scope,
+.folderform,
+.countrow form,
+.countrow > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.invbar button:not(.primary) {
+  background: white;
+  border: 1px solid var(--line);
+}
+.crumbs {
+  gap: 3px;
+}
+.crumbs button {
+  display: inline-flex;
+  padding: 5px;
+  vertical-align: middle;
+}
+.crumbs span:last-of-type button {
+  color: #173d38;
+}
+.foldergrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 195px), 1fr));
+  gap: 8px;
+}
+.foldergrid button {
+  background: #f2f7f6;
+  justify-content: start;
+  min-width: 0;
+}
+.foldergrid button:hover {
+  background: #e1f1ea;
+}
+.foldergrid em {
+  margin-inline-start: auto;
+}
+.scope {
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+.folderform {
+  padding: 13px;
+  background: #e5f3ef;
+  align-items: end;
+  border-radius: 12px;
+  margin: 8px 0;
+}
+.folderform label {
+  flex: 1 1 165px;
+}
+.productrow,
+.countrow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) minmax(95px, auto) auto;
+  gap: 10px;
+  padding: 12px 16px;
+}
+.productrow h2 {
+  font-size: 17px;
+}
+.productrow .actions {
+  grid-column: 2/4;
+}
+.productrow details {
+  font-size: 14px;
+}
+.productrow details[open] {
+  grid-column: 2/-1;
+}
+.productrow .actions button {
+  min-height: 36px;
+}
+.shortage {
+  color: #b44536;
+}
+.inventory progress {
+  width: 100%;
+  height: 9px;
+  margin: 12px 0;
+  accent-color: var(--green);
+}
+.inventory progress::-webkit-progress-value {
+  background: var(--green);
+}
+.countrow {
+  grid-template-columns: minmax(0, 1fr) 245px minmax(140px, auto);
+  padding: 12px 0;
+}
+.countrow + .countrow {
+  border-top: 1px solid var(--line);
+}
+.countrow form {
+  padding: 0;
+  flex-wrap: nowrap;
+}
+.countrow form > * {
+  margin: 0;
+}
+.countrow form input {
+  width: 100px;
+}
+.countrow form button {
+  padding: 10px;
+}
+@media (min-width: 1250px) {
+  .productrow {
+    grid-template-columns: auto minmax(0, 1fr) 110px auto auto auto;
+  }
+  .productrow .actions {
+    grid-column: auto;
+  }
+  .productrow details[open] {
+    grid-column: 2/-1;
+  }
+}
+@media (max-width: 820px) {
+  .countrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .countrow form {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .countrow form input {
+    flex: 1;
+  }
+  .countrow > div:last-child {
+    flex-direction: column;
+    gap: 0;
+  }
+  .countrow > div:last-child button {
+    min-height: 30px;
+    padding: 4px;
+  }
+  .productrow {
+    padding: 10px;
+    gap: 6px;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .productrow .actions {
+    grid-column: 1/4;
+  }
+  .productrow .actions button {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .productrow .tools button {
+    padding: 4px;
+  }
+  .inventory article {
+    padding: 12px;
+  }
+  .invbar button,
+  .scope button {
+    font-size: 14px;
+    padding: 9px;
+  }
+  .scope button {
+    flex: auto;
+  }
+  .productrow small {
+    font-size: 12px;
+  }
+}
+.inventory .countfilters {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f5f7f9;
+  padding-block: 6px;
+}
+.countrow em {
+  display: inline-block;
+}
+.countrow {
+  scroll-margin-top: 120px;
+}

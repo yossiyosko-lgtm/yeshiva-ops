@@ -12,6 +12,7 @@ export interface Tables {
     created_at: string | null;
   };
   products: {
+    folder_id?: string | null;
     id: string;
     name: string;
     category: string;
@@ -118,6 +119,29 @@ export interface Tables {
     actor: Actor;
     created_at: string | null;
   };
+  inventory_folders: {
+    id: string;
+    name: string;
+    parent_id: string | null;
+    created_at: string;
+  };
+  stock_counts: {
+    id: string;
+    title: string;
+    created_at: string;
+    status: "open" | "recorded" | "applied" | "cancelled";
+    completed_at: string | null;
+  };
+  stock_lines: {
+    id: string;
+    count_id: string;
+    item_id: string;
+    name: string;
+    path: string;
+    unit: string;
+    expected: number;
+    actual: number | null;
+  };
 }
 export const names = [
   "suppliers",
@@ -131,6 +155,9 @@ export const names = [
   "checklist_templates",
   "checklist_runs",
   "audit_logs",
+  "inventory_folders",
+  "stock_counts",
+  "stock_lines",
 ] as const;
 export type State = { [K in keyof Tables]: Tables[K][] };
 export interface SupplierScorecard {
