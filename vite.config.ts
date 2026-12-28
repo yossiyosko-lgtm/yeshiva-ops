@@ -1,26 +1,37 @@
 import { defineConfig } from "vite";
 import tailwind from "@tailwindcss/vite";
+import { readFileSync } from "node:fs";
+const release = Date.now().toString();
 export default defineConfig({
+  preview: { headers: { "Cache-Control": "no-store" } },
   base: "./",
   plugins: [
     tailwind(),
     {
       name: "offline",
       enforce: "post",
+      transformIndexHtml() {
+        return [
+          {
+            tag: "meta",
+            attrs: { name: "ops-release", content: release },
+            injectTo: "head" as const,
+          },
+        ];
+      },
       generateBundle(_, bundle) {
         const files = [
-          "./",
-          ...Object.keys(bundle).filter((x) => !x.endsWith(".map")),
+          "index.html",
+          ...Object.keys(bundle).filter(
+            (x) => x !== "index.html" && !x.endsWith(".map"),
+          ),
         ];
         this.emitFile({
           type: "asset",
           fileName: "sw.js",
-          source: `
-const name='ops-'+self.registration.scope+'-${Date.now()}', files=${JSON.stringify(files)}
-self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files)))
-self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ops-'+self.registration.scope+'-')&&k!==name).map(k=>caches.delete(k)))).then(()=>clients.claim()))
-self.onfetch=e=>{if(e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope))e.respondWith(caches.open(name).then(async c=>await c.match(e.request,{ignoreSearch:true,ignoreVary:true})||fetch(e.request)))}
-`,
+          source: readFileSync("worker.template.js", "utf8")
+            .replace("__VERSION__", release)
+            .replace("__FILES__", JSON.stringify(files)),
         });
       },
     },

@@ -32,4 +32,4 @@ if (
   !notifications.native &&
   "serviceWorker" in navigator
 )
-  navigator.serviceWorker.register("./sw.js");
+  void import("./updates").then((m) => m.watchRelease()).catch(() => {});

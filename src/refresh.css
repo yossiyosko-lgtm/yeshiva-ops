@@ -1247,3 +1247,16 @@ body:has(dialog[open]) .undoStack {
     transform: scaleX(0);
   }
 }
+#release-notice {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #342975;
+  color: white;
+  padding: 12px 20px;
+  width: max-content;
+  max-width: 95vw;
+  box-shadow: 0 6px 20px #21133c30;
+}
