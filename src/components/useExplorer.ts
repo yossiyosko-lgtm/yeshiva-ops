@@ -8,17 +8,19 @@ import {
 import type { Tables } from "../types/database";
 export type NodeItem = Tables["products"] | Tables["inventory_folders"];
 type Point = { x: number; y: number };
-type Source = Point & { item: NodeItem };
-type Press = Source & {
+type Source<T> = Point & { item: T };
+type Press<T> = Source<T> & {
   touch: boolean;
   armed: boolean;
   moved: boolean;
   timer: number;
 };
-export function useExplorer(move: (item: NodeItem, id: string | null) => void) {
-  const [menu, context] = useState<Source>(),
-    [drag, draw] = useState<Source & { over?: string }>();
-  const press = useRef<Press | null>(null),
+export function useExplorer<T = NodeItem>(
+  move: (item: T, id: string | null) => void,
+) {
+  const [menu, context] = useState<Source<T>>(),
+    [drag, draw] = useState<Source<T> & { over?: string }>();
+  const press = useRef<Press<T> | null>(null),
     skip = useRef(false),
     latest = useRef(move);
   latest.current = move;
@@ -125,10 +127,10 @@ export function useExplorer(move: (item: NodeItem, id: string | null) => void) {
       clear();
     };
   }, []);
-  function start(item: NodeItem, x: number, y: number, touch: boolean) {
+  function start(item: T, x: number, y: number, touch: boolean) {
     if (press.current) clearTimeout(press.current.timer);
     skip.current = false;
-    const p: Press = {
+    const p: Press<T> = {
       item,
       x,
       y,
@@ -145,7 +147,7 @@ export function useExplorer(move: (item: NodeItem, id: string | null) => void) {
         navigator.vibrate?.(18);
       }, 440);
   }
-  function show(item: NodeItem, e: Mouse) {
+  function show(item: T, e: Mouse) {
     const box = e.currentTarget.getBoundingClientRect();
     context({
       item,
@@ -153,7 +155,7 @@ export function useExplorer(move: (item: NodeItem, id: string | null) => void) {
       y: e.clientY || box.bottom,
     });
   }
-  function events(item: NodeItem) {
+  function events(item: T) {
     return {
       onContextMenu: (e: Mouse) => {
         e.preventDefault();

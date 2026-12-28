@@ -92,6 +92,15 @@ try {
   await click("סגירה");
   await click("מלאי");
   await click("מוצר חדש");
+  const focused = () =>
+    p.evaluate(() => document.activeElement.getAttribute("name"));
+  assert.equal(await focused(), "name");
+  await p.keyboard.press("ArrowDown");
+  assert.equal(await focused(), "folder");
+  await p.keyboard.press("ArrowDown");
+  assert.equal(await focused(), "category");
+  await p.keyboard.press("ArrowUp");
+  assert.equal(await focused(), "folder");
   await p.fill("[name=name]", "אבוקדו");
   await p.fill("[name=category]", "מזון");
   await click("עריכת קרטונים");
@@ -117,6 +126,13 @@ try {
   await row.locator("strong").filter({ hasText: "33" }).waitFor();
   await click("בדוק תיקייה זאת");
   const line = p.locator(".countrow").filter({ hasText: "אבוקדו" });
+  await line.waitFor();
+  const focusedRow = () => p.locator(".countrow:focus-within").innerText();
+  const first = await focusedRow();
+  await p.keyboard.press("ArrowDown");
+  assert.notEqual(await focusedRow(), first);
+  await p.keyboard.press("ArrowUp");
+  assert.equal(await focusedRow(), first);
   await line.locator(".boxcalc").click();
   assert.equal(
     await p.locator(".boxline input").first().getAttribute("aria-label"),

@@ -1710,3 +1710,252 @@ input[inputmode="numeric"] {
     white-space: normal;
   }
 }
+.viewmode {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 24px;
+  background: #e9e5fb;
+  width: fit-content;
+}
+.viewmode button {
+  border-radius: 20px;
+  padding: 8px 20px;
+  background: transparent;
+  color: #56499e;
+}
+.viewmode button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 2px 7px #36267519;
+  color: #472bb0;
+}
+.catname {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: #f0edff;
+  color: #473791;
+  font-size: 16px;
+  border-radius: 14px;
+  padding: 6px 12px;
+  margin: 10px 0;
+}
+.catname button,
+.supplierproducts {
+  margin-inline-start: auto;
+  font-size: 13px;
+  padding: 6px 10px;
+  color: #5842bc;
+}
+.marquee {
+  position: fixed;
+  z-index: 150;
+  background: #7156f52b;
+  border: 1px solid #7353ef;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.explorer .selection {
+  flex-wrap: wrap;
+  gap: 5px;
+  z-index: 5;
+}
+.explorer .selection button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.explorer .picked {
+  background: #ede9ff;
+  box-shadow: inset -4px 0 #7554ec;
+}
+.filename:focus-visible,
+.lineedit:focus-visible {
+  outline: 2px solid #7154dc;
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+.filename,
+.lineedit,
+.countrow input {
+  scroll-margin-block: 110px;
+}
+.quickadd,
+.bulk {
+  width: min(440px, 100%);
+}
+.quickadd form,
+.bulk form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.quickadd h2,
+.bulk h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.quickadd footer,
+.bulk footer {
+  display: flex;
+  gap: 8px;
+}
+.bulkfield {
+  background: #f7f6ff;
+  padding: 10px;
+  border-radius: 14px;
+}
+.bulkfield label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bulkfield small {
+  margin-inline-start: auto;
+  max-width: 45%;
+  overflow-wrap: anywhere;
+}
+.bulk details p {
+  max-height: 120px;
+  overflow: auto;
+}
+.bulk summary {
+  cursor: pointer;
+  color: #5842bc;
+}
+select option[value="+"] {
+  color: #553bbc;
+  font-weight: 700;
+}
+.explorer button[hidden] {
+  display: none;
+}
+.stats {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.periods,
+.statfilters,
+.statnumbers,
+.statcards {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.periods {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+.periods button {
+  padding: 9px 3px;
+  background: #f3f1ff;
+  color: #4939a4;
+  font-size: 14px;
+}
+.periods button[aria-pressed="true"] {
+  background: #5942c8;
+  color: white;
+}
+.statfilters {
+  margin-top: 14px;
+}
+.statfilters > * {
+  min-width: 0;
+  width: 100%;
+}
+.statcards > div {
+  padding: 15px;
+  border-radius: 21px;
+  background: #eae5ff;
+  color: #40358d;
+  font-weight: 600;
+}
+.statcards > div:nth-child(2) {
+  background: #ffedec;
+  color: #a52c50;
+}
+.statcards > div:nth-child(3) {
+  background: #fff2d9;
+  color: #875010;
+}
+.statcards > div:last-child {
+  background: #cdf4ed;
+  color: #13675e;
+}
+.statcards strong {
+  display: block;
+  font-size: 30px;
+}
+.statrow {
+  padding: 13px 0;
+  border-bottom: 1px solid #e9e6f6;
+}
+.statrow summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.statrow summary b {
+  text-align: end;
+}
+.statrow i {
+  height: 9px;
+  display: block;
+  background: #efedfb;
+  border-radius: 12px;
+}
+.statrow i i {
+  background: linear-gradient(90deg, #9887fc, #5843cf);
+}
+.statnumbers {
+  padding: 14px;
+  border-radius: 16px;
+  background: #f7f6ff;
+  margin-block: 10px;
+}
+.stats article > small {
+  margin-top: 10px;
+}
+.stats header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.checkrun textarea {
+  width: 100%;
+  min-height: 42px;
+}
+.checks .productrow .primary {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .statfilters,
+  .statnumbers,
+  .statcards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .periods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .statrow summary {
+    grid-template-columns: 1.5fr 1fr 1fr;
+    font-size: 14px;
+  }
+  .stats input {
+    min-width: 0;
+    width: 100%;
+  }
+  .stats .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .checks .productrow .primary {
+    max-width: 80px;
+    white-space: normal;
+  }
+}

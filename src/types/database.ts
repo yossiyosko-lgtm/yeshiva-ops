@@ -98,7 +98,9 @@ export interface Tables {
     created_at: string | null;
     updated_at: string | null;
   };
+  checklist_folders: Tables["inventory_folders"];
   checklist_templates: {
+    checklist_folder_id?: string | null;
     id: string;
     title: string;
     phase: "departure" | "arrival" | "weekly" | "custom";
@@ -106,10 +108,11 @@ export interface Tables {
     created_at: string | null;
   };
   checklist_runs: {
+    checklist_folder_id?: string | null;
     id: string;
     template_id: string | null;
     title: string;
-    completed_items: { label: string; done: boolean }[];
+    completed_items: { label: string; done: boolean; answer?: string }[];
     status: "in_progress" | "completed";
     started_at: string | null;
     completed_at: string | null;
@@ -174,6 +177,7 @@ export const names = [
   "stock_counts",
   "stock_lines",
   "notes",
+  "checklist_folders",
 ] as const;
 export type State = { [K in keyof Tables]: Tables[K][] };
 export interface SupplierScorecard {

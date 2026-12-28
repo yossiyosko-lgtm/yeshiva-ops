@@ -1,3 +1,5 @@
+import Checks from "./Checks";
+import { Bulk } from "../components/Bulk";
 import Inventory from "./Inventory";
 import { useState, type ReactNode } from "react";
 import { Pencil, Trash2, Search, Undo2 } from "lucide-react";
@@ -7,16 +9,16 @@ import {
   kinds,
   priorities,
   stages,
-  phases,
   Options,
 } from "../components/Editor";
-import { summary, scores, convert, start, toggle } from "../services/ops";
+import { summary, scores, convert } from "../services/ops";
 import { type Props, adds } from "./App";
 import { dateLabel } from "./Home";
 const entities: Record<string, string> = {
   inventory_movements: "תנועות מלאי",
   order_items: "פריטי הזמנה",
   supplier_reviews: "דירוגים",
+  checklist_folders: "תיקיות בדיקה",
   inventory_folders: "תיקיות",
   stock_counts: "ספירות מלאי",
   stock_lines: "ספירת פריט",
@@ -51,6 +53,10 @@ export default function Lists({
   open,
   run,
 }: Props & { page: number; initial: string }) {
+  const [bulk, editProducts] = useState<{
+    items: typeof s.products;
+    title: string;
+  }>();
   const [query, search] = useState(""),
     [filter, by] = useState(initial),
     [action, what] = useState("");
@@ -92,11 +98,13 @@ export default function Lists({
     6: kinds,
     7: entities,
   };
+  if (page === 5) return <Checks s={s} open={open} run={run} />;
   if (page === 1)
     return <Inventory s={s} open={open} run={run} initial={initial} />;
   const sc = scores(s);
   return (
     <>
+      {bulk && <Bulk s={s} {...bulk} close={() => editProducts(undefined)} />}
       <div className="toolbar">
         <label>
           <Search />
@@ -327,67 +335,6 @@ export default function Lists({
             ))}
         </Cards>
       )}
-      {page === 5 && (
-        <>
-          <h2>הרצות</h2>
-          <Cards>
-            {s.checklist_runs
-              .filter((r) => match(r.title))
-              .sort((a, b) => b.started_at!.localeCompare(a.started_at!))
-              .map((r) => (
-                <article key={r.id}>
-                  <header>
-                    <h2>{r.title}</h2>
-                    <em>{r.status === "completed" ? "הושלם" : "בתהליך"}</em>
-                  </header>
-                  <small>
-                    {new Date(r.started_at!).toLocaleString("he-IL")}
-                  </small>
-                  {r.completed_items!.map((x, i) => (
-                    <header className="task" key={i}>
-                      <label className="inline">
-                        <input
-                          type="checkbox"
-                          checked={x.done}
-                          onChange={() => run(() => toggle(r.id, i))}
-                        />
-                        {x.label}
-                      </label>
-                      <button
-                        onClick={() => open({ kind: "תקלה", source: x.label })}
-                      >
-                        פתח תקלה מסעיף זה
-                      </button>
-                    </header>
-                  ))}
-                </article>
-              ))}
-          </Cards>
-          <h2 className="quicktitle">תבניות</h2>
-          <Cards>
-            {s.checklist_templates
-              .filter((c) => match(c.title))
-              .map((c) => (
-                <article key={c.id}>
-                  <header>
-                    <h2>{c.title}</h2>
-                    {tools(c.id, "checklist_templates")}
-                  </header>
-                  <small>
-                    {phases[c.phase]} · {c.items.length} סעיפים
-                  </small>
-                  <p>{c.items.join(" • ")}</p>
-                  <button
-                    className="primary"
-                    onClick={() => run(() => start(c))}
-                  >
-                    התחלת בדיקה
-                  </button>
-                </article>
-              ))}
-          </Cards>
-        </>
-      )}
       {page === 6 && (
         <Cards>
           {s.suppliers
@@ -397,6 +344,11 @@ export default function Lists({
                 (!filter || filter === v.type),
             )
             .map((v) => {
+              const items = s.products.filter(
+                (p) =>
+                  p.preferred_supplier_id === v.id ||
+                  p.backup_supplier_id === v.id,
+              );
               const r = sc.find((x) => x.supplier_id === v.id)!;
               return (
                 <article key={v.id}>
@@ -443,6 +395,15 @@ export default function Lists({
                       </button>
                     </div>
                   </div>
+                  {!!items.length && (
+                    <button
+                      className="supplierproducts"
+                      onClick={() => editProducts({ items, title: v.name })}
+                    >
+                      <Pencil />
+                      עריכת כל מוצרי הספק ({items.length})
+                    </button>
+                  )}
                   <p>{v.notes}</p>
                   {r.total_reviews ? (
                     <>

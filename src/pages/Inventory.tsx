@@ -1,3 +1,7 @@
+import { Bulk } from "../components/Bulk";
+import { CreateSelect, QuickAdd } from "../components/CreateSelect";
+import { Fragment } from "react";
+import { arrows } from "../components/keyboard";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import {
   FolderPlus,
@@ -26,7 +30,7 @@ import { useExplorer, type NodeItem } from "../components/useExplorer";
 import type { Props } from "./App";
 import Count, { statuses } from "./Count";
 type Input = Pick<Props, "open" | "run" | "s"> & { initial: string };
-function Popup({
+export function Popup({
   close,
   children,
   x,
@@ -83,12 +87,35 @@ export default function Inventory({ s, open, run, initial }: Input) {
     root = location && t.nodes.has(location) ? location : null,
     chain = t.chain(root),
     parent = chain.at(-1)?.parent_id ?? null;
-  const all = t.scope(root),
+  const [grouped, setGrouped] = useState(
+    () => localStorage.getItem("inventoryView") === "categories",
+  );
+  const [newDest, createDest] = useState(false);
+  const all = t.scope(grouped ? null : root),
     children = t.options.filter((f) => f.parent_id === root);
   const active = s.stock_counts.find((c) => c.id === current);
+  const list = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!active)
+      list.current
+        ?.querySelector<HTMLElement>(".filename")
+        ?.focus({ preventScroll: true });
+  }, [root, active, grouped]);
   const counts = [...s.stock_counts].sort((a, b) =>
     b.created_at.localeCompare(a.created_at),
   );
+  const [bulk, editMany] = useState<{
+    items: typeof s.products;
+    title: string;
+  }>();
+  const [box, draw] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  }>();
+  const anchor = useRef<{ x: number; y: number } | undefined>(undefined);
+  const last = useRef("");
   const chosen = s.products.filter((p) => selected.includes(p.id));
   const source = (item: NodeItem) =>
     ("parent_id" in item ? item.parent_id : item.folder_id) ?? null;
@@ -174,7 +201,7 @@ export default function Inventory({ s, open, run, initial }: Input) {
       (p) =>
         (filter === "low"
           ? p.current_qty < p.min_qty
-          : (p.folder_id ?? null) === root) &&
+          : grouped || (p.folder_id ?? null) === root) &&
         match(
           [
             p.name,
@@ -185,7 +212,16 @@ export default function Inventory({ s, open, run, initial }: Input) {
         ),
     )
     .sort((a, b) => a.name.localeCompare(b.name, "he", { numeric: true }));
-  const dirs = filter === "low" ? [] : children.filter((f) => match(f.name));
+  const category = (p: (typeof products)[number]) =>
+    p.category?.trim() || "ללא קטגוריה";
+  const sizes = new Map<string, number>();
+  if (grouped) {
+    products.sort((a, b) => category(a).localeCompare(category(b), "he"));
+    for (const p of products)
+      sizes.set(category(p), (sizes.get(category(p)) || 0) + 1);
+  }
+  const dirs =
+    grouped || filter === "low" ? [] : children.filter((f) => match(f.name));
   const m = menu?.item;
   const ancestors = [{ id: "", name: "כל המלאי" }, ...chain];
   const destinations = [{ id: "", name: "כל המלאי" }, ...t.options];
@@ -209,24 +245,107 @@ export default function Inventory({ s, open, run, initial }: Input) {
     </button>
   );
   return (
-    <div className="inventory explorer">
+    <div
+      className="inventory explorer"
+      onPointerDown={(e) => {
+        if (
+          e.button !== 0 ||
+          e.pointerType !== "mouse" ||
+          (e.target as Element).closest(
+            "button,input,select,label,.productrow,.dir,dialog,.selection,textarea",
+          )
+        )
+          return;
+        anchor.current = { x: e.clientX, y: e.clientY };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      }}
+      onPointerMove={(e) => {
+        const a = anchor.current;
+        if (!a) return;
+        const left = Math.min(a.x, e.clientX),
+          top = Math.min(a.y, e.clientY),
+          width = Math.abs(a.x - e.clientX),
+          height = Math.abs(a.y - e.clientY);
+        if (width + height > 5) draw({ left, top, width, height });
+      }}
+      onLostPointerCapture={() => {
+        anchor.current = undefined;
+        draw(undefined);
+      }}
+      onPointerUp={(e) => {
+        if (!anchor.current || !box) return;
+        const ids = Array.from(
+          list.current?.querySelectorAll<HTMLElement>(".productrow") || [],
+        )
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.left <= box.left + box.width &&
+              r.right >= box.left &&
+              r.top <= box.top + box.height &&
+              r.bottom >= box.top
+            );
+          })
+          .map((el) => el.dataset.uid!);
+        pick(
+          e.ctrlKey || e.metaKey ? [...new Set([...selected, ...ids])] : ids,
+        );
+      }}
+    >
+      {box && <div className="marquee" style={box} />}
+      {bulk && (
+        <Bulk
+          s={s}
+          {...bulk}
+          close={(saved) => {
+            editMany(undefined);
+            if (saved) pick([]);
+          }}
+        />
+      )}
+      <div className="viewmode">
+        {["תיקיות", "קטגוריות"].map((name, i) => (
+          <button
+            key={name}
+            aria-pressed={grouped === !!i}
+            onClick={() => {
+              setGrouped(!!i);
+              localStorage.setItem(
+                "inventoryView",
+                i ? "categories" : "folders",
+              );
+              pick([]);
+              search("");
+              by("");
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
       <section className="exploreHead">
         <div className="invbar">
           <button
             className="primary"
             disabled={busy || !all.length}
-            onClick={() => start(root)}
+            onClick={() => start(grouped ? null : root)}
           >
             <ClipboardCheck />
-            בדוק תיקייה זאת
+            {grouped ? "בדוק את כל המלאי" : "בדוק תיקייה זאת"}
           </button>
           <button
-            onClick={() => open({ kind: "מוצר", source: root || undefined })}
+            onClick={() =>
+              open({
+                kind: "מוצר",
+                source: grouped ? undefined : root || undefined,
+              })
+            }
           >
             <Plus />
             מוצר חדש
           </button>
-          <button onClick={() => edit(null)}>
+          <button hidden={grouped} onClick={() => edit(null)}>
             <FolderPlus />
             תיקייה חדשה
           </button>
@@ -265,41 +384,46 @@ export default function Inventory({ s, open, run, initial }: Input) {
           })}
         </article>
       )}
-      <div className="pathline">
-        {root && (
-          <button
-            className="up"
-            aria-label="תיקייה אחת למעלה"
-            {...drop(parent)}
-            onClick={() => navigate(parent)}
-          >
-            <ArrowUp />
-          </button>
-        )}
-        <div className="crumbs">
-          {ancestors.map((f, i) => (
-            <span key={f.id}>
-              {i > 0 && <ChevronLeft />}
-              <button
-                {...drop(f.id || null)}
-                onClick={() => navigate(f.id || null)}
-              >
-                {i === 0 && <Home />}
-                {f.name}
-              </button>
-            </span>
-          ))}
+      {!grouped && (
+        <div className="pathline">
+          {root && (
+            <button
+              className="up"
+              aria-label="תיקייה אחת למעלה"
+              {...drop(parent)}
+              onClick={() => navigate(parent)}
+            >
+              <ArrowUp />
+            </button>
+          )}
+          <div className="crumbs">
+            {ancestors.map((f, i) => (
+              <span key={f.id}>
+                {i > 0 && <ChevronLeft />}
+                <button
+                  {...drop(f.id || null)}
+                  onClick={() => navigate(f.id || null)}
+                >
+                  {i === 0 && <Home />}
+                  {f.name}
+                </button>
+              </span>
+            ))}
+          </div>
+          {root && dots(t.nodes.get(root)!)}
         </div>
-        {root && dots(t.nodes.get(root)!)}
-      </div>
+      )}
       <div className="toolbar">
         <label>
           <Search />
           <input
             type="search"
-            placeholder="חיפוש בתיקייה זו…"
+            placeholder={grouped ? "חיפוש בכל הקטגוריות…" : "חיפוש בתיקייה זו…"}
             value={q}
-            onChange={(e) => search(e.target.value)}
+            onChange={(e) => {
+              search(e.target.value);
+              pick([]);
+            }}
           />
         </label>
         <select
@@ -310,7 +434,7 @@ export default function Inventory({ s, open, run, initial }: Input) {
             pick([]);
           }}
         >
-          <option value="">בתיקייה זו</option>
+          <option value="">{grouped ? "כל הקטגוריות" : "בתיקייה זו"}</option>
           <option value="low">מלאי נמוך בכל העומק</option>
         </select>
       </div>
@@ -364,6 +488,12 @@ export default function Inventory({ s, open, run, initial }: Input) {
       {!!chosen.length && (
         <div className="selection">
           <span>{chosen.length} נבחרו</span>
+          <button
+            onClick={() => editMany({ items: chosen, title: "מוצרים מסומנים" })}
+          >
+            <Pencil />
+            עריכה משותפת
+          </button>
           <button onClick={() => chooseFor(chosen[0])}>
             <FolderInput />
             העברה לתיקייה
@@ -383,50 +513,100 @@ export default function Inventory({ s, open, run, initial }: Input) {
         </div>
       )}
       {products.length > 0 && (
-        <article className="filelist">
-          {products.map((p) => (
-            <div
-              className={
-                "productrow " + (selected.includes(p.id) ? "picked" : "")
-              }
-              key={p.id}
-              {...events(p)}
-            >
-              <input
-                type="checkbox"
-                aria-label={"בחירת " + p.name}
-                checked={selected.includes(p.id)}
-                onChange={(e) =>
-                  pick(
-                    e.target.checked
-                      ? [...selected, p.id]
-                      : selected.filter((id) => id !== p.id),
-                  )
-                }
-              />
-              <button className="filename" onClick={(e) => showMenu(p, e)}>
-                <span className="pkg">
-                  <Package />
-                </span>
-                <span>
-                  <b>{p.name}</b>
-                  <small>
-                    {filter ? t.path(p.folder_id) : p.category} · מינימום{" "}
-                    {p.min_qty}
-                  </small>
-                </span>
-              </button>
-              <button
-                data-action=""
+        <article
+          className="filelist"
+          ref={list}
+          onKeyDown={arrows(".filename")}
+        >
+          {products.map((p, i) => (
+            <Fragment key={p.id}>
+              {grouped && (!i || category(products[i - 1]) !== category(p)) && (
+                <h3 className="catname">
+                  {category(p)} <small>{sizes.get(category(p))}</small>
+                  <button
+                    onClick={() =>
+                      editMany({
+                        title: category(p),
+                        items: s.products.filter(
+                          (x) => category(x) === category(p),
+                        ),
+                      })
+                    }
+                  >
+                    עריכת כל הקטגוריה (
+                    {
+                      s.products.filter((x) => category(x) === category(p))
+                        .length
+                    }
+                    )
+                  </button>
+                </h3>
+              )}
+              <div
                 className={
-                  "qty " + (p.current_qty < p.min_qty ? "shortage" : "")
+                  "productrow " + (selected.includes(p.id) ? "picked" : "")
                 }
-                onClick={() => open({ kind: "עדכון מלאי", uid: p.id })}
+                key={p.id}
+                data-uid={p.id}
+                {...events(p)}
               >
-                <strong>{p.current_qty}</strong> {p.unit}
-              </button>
-              {dots(p)}
-            </div>
+                <input
+                  type="checkbox"
+                  aria-label={"בחירת " + p.name}
+                  checked={selected.includes(p.id)}
+                  onChange={(e) =>
+                    pick(
+                      e.target.checked
+                        ? [...selected, p.id]
+                        : selected.filter((id) => id !== p.id),
+                    )
+                  }
+                />
+                <button
+                  className="filename"
+                  onClick={(e) => {
+                    const from = products.findIndex(
+                      (x) => x.id === last.current,
+                    );
+                    if (e.shiftKey && from >= 0)
+                      pick(
+                        products
+                          .slice(Math.min(i, from), Math.max(i, from) + 1)
+                          .map((x) => x.id),
+                      );
+                    else if (selected.length || e.ctrlKey || e.metaKey) {
+                      last.current = p.id;
+                      pick(
+                        selected.includes(p.id)
+                          ? selected.filter((id) => id !== p.id)
+                          : [...selected, p.id],
+                      );
+                    } else showMenu(p, e);
+                  }}
+                >
+                  <span className="pkg">
+                    <Package />
+                  </span>
+                  <span>
+                    <b>{p.name}</b>
+                    <small>
+                      {grouped || filter ? t.path(p.folder_id) : p.category} ·
+                      מינימום {p.min_qty}
+                    </small>
+                  </span>
+                </button>
+                <button
+                  data-action=""
+                  className={
+                    "qty " + (p.current_qty < p.min_qty ? "shortage" : "")
+                  }
+                  onClick={() => open({ kind: "עדכון מלאי", uid: p.id })}
+                >
+                  <strong>{p.current_qty}</strong> {p.unit}
+                </button>
+                {dots(p)}
+              </div>
+            </Fragment>
           ))}
         </article>
       )}
@@ -469,7 +649,9 @@ export default function Inventory({ s, open, run, initial }: Input) {
             </label>
             <label>
               בתוך תיקייה
-              <select
+              <CreateSelect
+                s={s}
+                kind="folder"
                 name="parent"
                 defaultValue={editing ? editing.parent_id || "" : root || ""}
               >
@@ -482,7 +664,7 @@ export default function Inventory({ s, open, run, initial }: Input) {
                       {t.path(f.id || null)}
                     </option>
                   ))}
-              </select>
+              </CreateSelect>
             </label>
             {folderError && <output role="alert">{folderError}</output>}
             <button className="primary">שמירת תיקייה</button>
@@ -520,6 +702,21 @@ export default function Inventory({ s, open, run, initial }: Input) {
                 {t.path(f.id || null)}
               </button>
             ))}
+          <button onClick={() => createDest(true)}>
+            <FolderPlus />
+            הוספת תיקיית יעד
+          </button>
+          {newDest && (
+            <QuickAdd
+              s={s}
+              kind="folder"
+              parent={grouped ? "" : root || ""}
+              close={(id) => {
+                createDest(false);
+                if (id) void move(moving, id);
+              }}
+            />
+          )}
           {!destinations.some(
             (f) =>
               valid(moving, f.id || null) &&
@@ -542,6 +739,29 @@ export default function Inventory({ s, open, run, initial }: Input) {
           <div className="menuitems" onClick={() => context(undefined)}>
             {"current_qty" in m ? (
               <>
+                <button
+                  onClick={() => {
+                    last.current = m.id;
+                    pick(
+                      selected.includes(m.id)
+                        ? selected.filter((id) => id !== m.id)
+                        : [...selected, m.id],
+                    );
+                  }}
+                >
+                  {selected.includes(m.id)
+                    ? "הסרה מהבחירה"
+                    : "סימון כמה מוצרים"}
+                </button>
+                {group(m).length > 1 && (
+                  <button
+                    onClick={() =>
+                      editMany({ title: "מוצרים מסומנים", items: chosen })
+                    }
+                  >
+                    עריכה משותפת
+                  </button>
+                )}
                 <button onClick={() => open({ kind: "עדכון מלאי", uid: m.id })}>
                   <SlidersHorizontal />
                   עדכון מלאי

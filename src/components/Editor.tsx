@@ -1,3 +1,5 @@
+import { CreateSelect } from "./CreateSelect";
+import { arrows } from "./keyboard";
 import { AmountInput } from "./AmountInput";
 import { PackFields } from "./PackFields";
 import { definitions } from "../services/packaging";
@@ -135,11 +137,23 @@ export default function Editor({
   close: (message?: string) => void;
 }) {
   const [s] = useState(live);
-  const folders = tree(s);
+  const folders = tree(live);
+  const checkTree = tree({
+    ...live,
+    inventory_folders: live.checklist_folders,
+  });
   const { kind: k, uid, source, key } = edit,
     dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
+    if (k === "מוצר")
+      dialog.current
+        ?.querySelector<HTMLInputElement>("input[name=name]")
+        ?.focus();
+    if (k === "עדכון מלאי" && uid)
+      dialog.current
+        ?.querySelector<HTMLInputElement>("input[name=qty]")
+        ?.focus();
   }, []);
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
@@ -153,10 +167,12 @@ export default function Editor({
     [lines, setLines] = useState([
       { id: 1, p: p?.id || b?.linked_product_id || "" },
     ]);
-  const o = s.orders.find((x) => x.id === selected),
-    pending = summary(s).pending;
-  const suppliers = Object.fromEntries(s.suppliers.map((x) => [x.id, x.name])),
-    products = Object.fromEntries(s.products.map((x) => [x.id, x.name]));
+  const o = live.orders.find((x) => x.id === selected),
+    pending = summary(live).pending;
+  const suppliers = Object.fromEntries(
+      live.suppliers.map((x) => [x.id, x.name]),
+    ),
+    products = Object.fromEntries(live.products.map((x) => [x.id, x.name]));
   const contacts = (
     name: string,
     label: string,
@@ -165,10 +181,16 @@ export default function Editor({
   ) => (
     <label>
       {label}
-      <select name={name} defaultValue={value || ""} required={req}>
+      <CreateSelect
+        kind="supplier"
+        s={live}
+        name={name}
+        defaultValue={value || ""}
+        required={req}
+      >
         <option value="">{req ? "בחירת ספק" : "ללא"}</option>
         <Options map={suppliers} />
-      </select>
+      </CreateSelect>
     </label>
   );
   const invoice = (
@@ -209,7 +231,7 @@ export default function Editor({
         case "מוצר": {
           const name = required("name");
           check(
-            !s.products.some((x) => x.id !== uid && x.name === name),
+            !live.products.some((x) => x.id !== uid && x.name === name),
             "מוצר בשם זה כבר קיים",
           );
           check(
@@ -310,6 +332,7 @@ export default function Editor({
             "checklist_templates",
             {
               ...(c ?? base()),
+              checklist_folder_id: str("locationFolder") || null,
               title: required("title"),
               phase: str("phase") as keyof typeof phases,
               items,
@@ -351,7 +374,7 @@ export default function Editor({
           await receive(
             selected,
             Object.fromEntries(
-              s.order_items
+              live.order_items
                 .filter((i) => i.order_id === selected)
                 .map((i) => [i.id, num(i.id)]),
             ),
@@ -393,7 +416,12 @@ export default function Editor({
   const confirm = ["מחיקה", "שחזור", "ביטול הזמנה"].includes(k);
   return (
     <dialog ref={dialog} onCancel={() => close()}>
-      <form onSubmit={submit}>
+      <form
+        onSubmit={submit}
+        onKeyDown={
+          k === "מוצר" ? arrows("input:not([type=hidden]),select") : undefined
+        }
+      >
         <header>
           <h2>
             {uid &&
@@ -424,14 +452,19 @@ export default function Editor({
             />
             <label>
               תיקייה
-              <select name="folder" defaultValue={p?.folder_id || source || ""}>
+              <CreateSelect
+                kind="folder"
+                s={live}
+                name="folder"
+                defaultValue={p?.folder_id || source || ""}
+              >
                 <option value="">כל המלאי</option>
                 {folders.options.map((f) => (
                   <option key={f.id} value={f.id}>
                     {folders.path(f.id)}
                   </option>
                 ))}
-              </select>
+              </CreateSelect>
             </label>
             <div className="pair">
               <Field label="קטגוריה" name="category" value={p?.category} />
@@ -590,13 +623,29 @@ export default function Editor({
           <>
             <Field label="כותרת" name="title" value={c?.title} />
             <label>
+              תיקייה
+              <CreateSelect
+                kind="checklist"
+                name="locationFolder"
+                s={live}
+                defaultValue={c?.checklist_folder_id || source || ""}
+              >
+                <option value="">כל הרשימות</option>
+                {checkTree.options.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {checkTree.path(f.id)}
+                  </option>
+                ))}
+              </CreateSelect>
+            </label>
+            <label>
               סוג
               <select name="phase" defaultValue={c?.phase}>
                 <Options map={phases} />
               </select>
             </label>
             <label>
-              סעיף בכל שורה
+              שאלה או סעיף בכל שורה
               <textarea
                 rows={5}
                 required
@@ -610,19 +659,21 @@ export default function Editor({
           <>
             <label>
               מוצר
-              <select
+              <CreateSelect
+                s={live}
+                kind="product"
                 required
                 name="product"
                 value={selected}
-                onChange={(e) => select(e.target.value)}
+                pick={select}
               >
                 <option value="">בחירת מוצר</option>
-                {s.products.map((x) => (
+                {live.products.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.name} · {x.current_qty} {x.unit}
                   </option>
                 ))}
-              </select>
+              </CreateSelect>
             </label>
             {k === "רישום פחת" ? (
               <label>
@@ -666,19 +717,19 @@ export default function Editor({
               <fieldset key={l.id}>
                 <label>
                   פריט
-                  <select
+                  <CreateSelect
+                    kind="product"
+                    s={live}
                     value={l.p}
-                    onChange={(e) =>
+                    pick={(id) =>
                       setLines(
-                        lines.map((i) =>
-                          i === l ? { ...i, p: e.target.value } : i,
-                        ),
+                        lines.map((i) => (i === l ? { ...i, p: id } : i)),
                       )
                     }
                   >
                     <option value="">פריט חד־פעמי</option>
                     <Options map={products} />
-                  </select>
+                  </CreateSelect>
                 </label>
                 {!l.p && (
                   <Field
@@ -689,7 +740,7 @@ export default function Editor({
                 )}
                 <div className="pair">
                   <Quantity
-                    key={l.p}
+                    key={"qty" + l.id}
                     p={live.products.find((x) => x.id === l.p)}
                     name={"q" + l.id}
                     type="number"
@@ -698,13 +749,13 @@ export default function Editor({
                     value={l.id === 1 ? (b?.qty ?? 1) : 1}
                   />
                   <Field
-                    key={l.p}
+                    key={"price" + l.p}
                     name={"price" + l.id}
                     type="number"
                     label="מחיר ליחידה ₪"
                     optional
                     value={
-                      s.products.find((x) => x.id === l.p)?.last_unit_price
+                      live.products.find((x) => x.id === l.p)?.last_unit_price
                     }
                   />
                 </div>
@@ -738,10 +789,12 @@ export default function Editor({
           <>
             <label>
               הזמנה
-              <select
+              <CreateSelect
+                kind="order"
+                s={live}
                 required
                 value={selected}
-                onChange={(e) => select(e.target.value)}
+                pick={select}
               >
                 <option value="">
                   {pending.length ? "בחירת הזמנה" : "אין הזמנות פתוחות"}
@@ -752,11 +805,11 @@ export default function Editor({
                     {r.id.slice(0, 4)}
                   </option>
                 ))}
-              </select>
+              </CreateSelect>
             </label>
             {o && (
               <section key={selected}>
-                {s.order_items
+                {live.order_items
                   .filter((i) => i.order_id === selected)
                   .map((i) => (
                     <Quantity

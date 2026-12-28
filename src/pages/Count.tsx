@@ -1,5 +1,6 @@
 import { QuickQuantity } from "../components/Cartons";
-import { useState } from "react";
+import { arrows } from "../components/keyboard";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Search, Pencil } from "lucide-react";
 import type { State, Tables } from "../types/database";
 import { record, finish, correct } from "../services/counts";
@@ -154,6 +155,15 @@ export default function Count({
   s: State;
   back: () => void;
 }) {
+  const list = useRef<HTMLElement>(null);
+  const fields = ".countrow form > div > label > input, .countrow .lineedit";
+  useEffect(() => {
+    list.current
+      ?.querySelector<HTMLElement>(
+        ".countrow form > div > label > input, .lineedit",
+      )
+      ?.focus({ preventScroll: true });
+  }, []);
   const [filter, by] = useState(""),
     [q, search] = useState(""),
     [error, fail] = useState(""),
@@ -223,7 +233,7 @@ export default function Count({
           />
         </label>
       </div>
-      <article className="countitems">
+      <article className="countitems" ref={list} onKeyDown={arrows(fields)}>
         {shown.map((l) => (
           <Row
             key={l.id + ":" + l.actual + count.status}

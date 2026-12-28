@@ -15,6 +15,7 @@ db.version(2).stores({
   products: "id,folder_id",
 });
 db.version(3).stores({ notes: "id,updated_at" });
+db.version(4).stores({ checklist_folders: "id,parent_id" });
 export const changes = new EventTarget();
 export const id = () => crypto.randomUUID();
 export const now = () => new Date().toISOString();
@@ -51,6 +52,7 @@ export function change(
       };
     mutate(s);
     validateTree(s);
+    validateTree({ ...s, inventory_folders: s.checklist_folders });
     const old: Entry[] = [],
       next: Entry[] = [];
     for (const k of names) {
@@ -93,7 +95,7 @@ export function change(
       backup_supplier_id: "suppliers",
       assigned_supplier_id: "suppliers",
       folder_id: "inventory_folders",
-      parent_id: "inventory_folders",
+      checklist_folder_id: "checklist_folders",
       count_id: "stock_counts",
       product_id: "products",
       linked_product_id: "products",

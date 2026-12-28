@@ -1,3 +1,5 @@
+import Stats from "./Stats";
+import { ChartColumn } from "lucide-react";
 import Notes from "./Notes";
 import UndoBar from "../components/UndoBar";
 import Campus from "../components/Campus";
@@ -37,6 +39,7 @@ export const pages = [
   "ספקים וצוות",
   "יומן פעולות",
   "פתקים",
+  "סטטיסטיקה",
 ];
 const icons = [
   LayoutDashboard,
@@ -48,6 +51,7 @@ const icons = [
   Users,
   History,
   StickyNote,
+  ChartColumn,
 ];
 export const adds: Edit["kind"][] = [
   "הזמנה",
@@ -210,7 +214,7 @@ export default function App({ s }: { s: State }) {
                       : "ניהול " + pages[page]}
               </small>
             </div>
-            {page !== 1 && page < 7 && (
+            {page !== 1 && page !== 5 && page < 7 && (
               <button
                 className="primary"
                 onClick={() => open({ kind: adds[page] })}
@@ -233,7 +237,9 @@ export default function App({ s }: { s: State }) {
           <div hidden={page !== 8}>
             <Notes s={s} open={open} />
           </div>
-          {page === 8 ? null : page === 0 ? (
+          {page === 9 ? (
+            <Stats {...props} />
+          ) : page === 8 ? null : page === 0 ? (
             <Home {...props} />
           ) : (
             <Lists
@@ -246,13 +252,13 @@ export default function App({ s }: { s: State }) {
         </div>
       </main>
       <div className="dock">
-        {[0, 1, 2, 4, 9].map((i) => {
+        {[0, 1, 2, 4, 10].map((i) => {
           const I = icons[i] || Menu;
           return (
             <button
               key={i}
               className={page === i ? "selected" : ""}
-              onClick={() => (i === 9 ? show(true) : go(i))}
+              onClick={() => (i === 10 ? show(true) : go(i))}
             >
               <I />
               {pages[i] || "עוד"}

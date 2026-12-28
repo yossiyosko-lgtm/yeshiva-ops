@@ -114,8 +114,8 @@ export function order(
   draft: boolean,
   invoice_image_url: string | null,
   shopping?: string,
+  uid = id(),
 ) {
-  const uid = id();
   return change(
     "orders",
     uid,
