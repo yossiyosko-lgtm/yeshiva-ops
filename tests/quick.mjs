@@ -54,7 +54,9 @@ try {
   await click("מוצר חדש");
   await p.fill("[name=name]", "אבוקדו");
   await p.fill("[name=category]", "מזון");
-  await p.fill("[name=cartons]", "6,12,24");
+  await click("עריכת קרטונים");
+  await p.fill(".packdialog [name=cartons]", "6,12,24");
+  await click("שמירת גדלים");
   await click("שמירה");
   const row = p.locator(".productrow").filter({ hasText: "אבוקדו" });
   await row.locator(".qty").click();

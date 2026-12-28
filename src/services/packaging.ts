@@ -160,3 +160,23 @@ export async function addPack(product: Product, pack: Pack) {
     product.name + " · " + caption(pack),
   );
 }
+export async function replacePacks(product: Product, list: Pack[]) {
+  await change(
+    "products",
+    product.id,
+    "עריכת קרטונים",
+    (s) => {
+      const p = s.products.find((x) => x.id === product.id);
+      check(
+        p &&
+          p.unit === product.unit &&
+          JSON.stringify(p.carton_sizes) ===
+            JSON.stringify(product.carton_sizes),
+        "פרטי המוצר השתנו. יש לפתוח מחדש",
+      );
+      p.carton_sizes = list;
+      p.updated_at = now();
+    },
+    product.name,
+  );
+}

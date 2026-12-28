@@ -19,24 +19,43 @@ try {
   const row = p.locator(".productrow").filter({ hasText: "אורז בסמטי" });
   await row.locator(".dots").click();
   await click("עריכת מוצר");
-  for (const [i, w] of ["500", "250"].entries()) {
+  await click("עריכת קרטונים");
+  for (const [i, w] of ["500", "250", "100", "200", "400", "600"].entries()) {
     if (i) await click("הוספת גודל קרטון");
     const cfg = p.locator(".packedit").nth(i);
     await cfg.locator("[name=cartons]").fill("12");
     await cfg.locator("[name=packContent]").fill(w);
     await cfg.locator("[name=packUnit]").fill("גרם");
   }
+  await click("שמירת גדלים");
   await click("שמירה");
   await p.locator("dialog").waitFor({ state: "hidden" });
   await click("בדוק תיקייה זאת");
   const line = p.locator(".countrow").filter({ hasText: "אורז בסמטי" });
   const fill = async (loc) => {
-    await loc.getByLabel("קרטונים", { exact: true }).fill("2");
+    await loc.getByRole("textbox", { name: "קרטונים", exact: true }).fill("2");
     await loc.getByLabel("בודדים", { exact: true }).fill("1");
   };
+  await line.getByLabel("עריכת קרטונים").click();
+  await p.locator(".packdialog [name=cartons]").last().fill("15");
+  await p.waitForTimeout(450);
+  await p.screenshot({ path: "../../work/pack-editor.png" });
+  await click("שמירת גדלים");
+  await line.locator(".packrail button").filter({ hasText: "15 ×" }).waitFor();
+  await line.getByLabel("שמאלה").click();
+  await p.waitForFunction(
+    () => document.querySelector(".countrow .packrail").scrollLeft < -40,
+  );
+  await line.getByLabel("ימינה").click();
+  await p.waitForTimeout(400);
   await fill(line);
   assert.equal(await line.getByLabel("ספירה אורז בסמטי").inputValue(), "12.5");
-  await line.locator("select").selectOption({ index: 1 });
+  assert.ok(
+    await line
+      .locator(".packrail")
+      .evaluate((el) => el.scrollWidth > el.clientWidth),
+  );
+  await line.locator(".packrail button").nth(1).click();
   assert.equal(await line.getByLabel("ספירה אורז בסמטי").inputValue(), "6.25");
   await line.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await p
@@ -56,7 +75,7 @@ try {
     .click();
   const receiv = p.locator("dialog .haspacks");
   assert.match(
-    await receiv.locator("select option:checked").innerText(),
+    await receiv.locator(".packrail [aria-pressed=true]").innerText(),
     /250/,
   );
   await fill(receiv);

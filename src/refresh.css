@@ -1443,3 +1443,106 @@ input[inputmode="numeric"] {
     padding: 9px;
   }
 }
+.packstrip {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+  grid-column: 1/-1;
+}
+.packrail {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  flex: 1;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.packstrip button,
+.countrow form .packstrip button {
+  flex: none;
+  white-space: nowrap;
+  padding: 5px;
+  min-height: 34px;
+  border-radius: 12px;
+  font-size: 13px;
+  width: auto;
+}
+.packstrip svg {
+  width: 16px;
+  height: 16px;
+}
+.packstrip .packrail button,
+.countrow form .packrail button {
+  scroll-snap-align: start;
+  padding: 6px 10px;
+  border: 1px solid #dcd6fa;
+  background: white;
+  color: #493998;
+}
+.packstrip .packrail button[aria-pressed="true"],
+.countrow form .packrail button[aria-pressed="true"] {
+  background: #5942c8;
+  color: white;
+  border-color: #5942c8;
+}
+.productpacks,
+.haspacks,
+.countrow form:has(.haspacks) {
+  min-width: 0;
+  max-width: 100%;
+}
+.productpacks,
+.packdialog form > * {
+  grid-column: 1/-1;
+}
+.packactions {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: white;
+}
+.packdialog form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.packdialog h2 {
+  margin: 0;
+}
+.packdialog [role="alert"] {
+  color: #ae3021;
+}
+.haspacks {
+  grid-template-columns: 1fr 1fr 1.2fr auto;
+  padding: 7px;
+  gap: 5px;
+}
+.haspacks .inlinepacks {
+  display: contents;
+}
+.haspacks .boxcalc span,
+.haspacks > b {
+  display: none;
+}
+.haspacks label {
+  min-width: 0;
+  font-size: 12px;
+}
+.haspacks .inlinepacks output,
+.haspacks .inlinepacks small {
+  grid-row: 3;
+  font-size: 12px;
+}
+.haspacks .boxcalc {
+  min-width: 0;
+  min-height: 38px;
+}
+.haspacks label input,
+.countrow form .haspacks label input {
+  margin: 0;
+  min-height: 38px;
+  padding: 6px;
+}

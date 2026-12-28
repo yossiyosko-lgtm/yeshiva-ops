@@ -26,9 +26,15 @@ export function Cartons({
   const [visible, show] = useState(false);
   return (
     <>
-      <button type="button" className="boxcalc" onClick={() => show(true)}>
+      <button
+        type="button"
+        className="boxcalc"
+        aria-label="קרטונים"
+        title="חישוב כמה גדלי קרטונים יחד"
+        onClick={() => show(true)}
+      >
         <PackageOpen />
-        קרטונים
+        <span>קרטונים</span>
       </button>
       {visible && (
         <Calculator product={p} close={() => show(false)} apply={apply} />
