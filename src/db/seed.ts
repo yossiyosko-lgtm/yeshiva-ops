@@ -50,10 +50,7 @@ export const seed = () =>
           "תיקון ברז",
         ].forEach((t, i) =>
           s.tickets.push({
-            ...ticket(
-              t,
-              ["פנימייה • חדר 12", "בית המדרש", "חדר האוכל", "חצר"][i],
-            ),
+            ...ticket(t, ["פנימייה", "בית המדרש", "חדר האוכל", "חצר"][i]),
             priority: i ? "normal" : "urgent",
             status: i === 1 ? "in_progress" : "open",
           }),

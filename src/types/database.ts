@@ -12,7 +12,9 @@ export interface Tables {
     created_at: string | null;
   };
   products: {
-    carton_sizes?: number[];
+    carton_sizes?: (
+      number | { packs: number; content: number; unit: string }
+    )[];
     folder_id?: string | null;
     id: string;
     name: string;

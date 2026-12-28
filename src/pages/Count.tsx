@@ -1,5 +1,4 @@
-import { AmountInput } from "../components/AmountInput";
-import { Cartons } from "../components/Cartons";
+import { QuickQuantity } from "../components/Cartons";
 import { useState } from "react";
 import { ArrowRight, Check, Search } from "lucide-react";
 import type { State, Tables } from "../types/database";
@@ -51,16 +50,12 @@ function Row({
             void commit(Number(value.replace(",", ".")));
           }}
         >
-          <AmountInput
-            aria-label={"ספירה " + l.name}
-            required
-
-            inputMode="decimal"
-
-            min="0"
-            placeholder="בפועל"
+          <QuickQuantity
+            inline
+            p={p?.unit === l.unit ? p : undefined}
+            label={"ספירה " + l.name}
             value={value}
-            onChange={(e) => set(e.target.value)}
+            set={set}
           />
           <button
             className="primary"
@@ -76,10 +71,6 @@ function Row({
           >
             תואם
           </button>
-          <Cartons
-            p={p?.unit === l.unit ? p : undefined}
-            apply={(n) => set(String(n))}
-          />
         </form>
       )}
       <div>

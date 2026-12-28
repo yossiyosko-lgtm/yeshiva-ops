@@ -26,12 +26,14 @@ try {
   await p.goto(server.resolvedUrls.local[0]);
   await click("קליטת סחורה");
   await p.locator("dialog select").first().selectOption({ index: 1 });
-  const qty = p.locator("dialog section input[inputmode=decimal]").first();
+  const qty = p
+    .locator("dialog section input[name][inputmode=decimal]")
+    .first();
   const cost = p.locator("[name=total]");
   await wheel(qty, "5");
   await wheel(cost, "12.50");
   await click("קרטונים");
-  await wheel(p.getByLabel("יחידות בקרטון", { exact: true }), "4");
+  await wheel(p.getByLabel("חבילות בקרטון", { exact: true }), "4");
   await click("שמירת גודל");
   await wheel(p.getByLabel("קרטונים של 4"), "2");
   await p.getByLabel("יחידות בודדות").fill("1,5");
@@ -44,13 +46,13 @@ try {
   await p.locator(".countrow").first().waitFor();
   assert.equal(await p.locator(".countrow .boxcalc").count(), 6);
   const line = p.locator(".countrow").filter({ hasText: "סבון ידיים" });
-  const input = line.locator("input").first();
+  const input = line.getByLabel("ספירה סבון ידיים", { exact: true });
   await wheel(input, "8");
   await line.locator(".boxcalc").click();
-  await p.getByLabel("יחידות בקרטון", { exact: true }).fill("0");
+  await p.getByLabel("חבילות בקרטון", { exact: true }).fill("0");
   await click("שמירת גודל");
   await p.locator(".calc [role=alert]").first().waitFor();
-  await p.getByLabel("יחידות בקרטון", { exact: true }).fill("12");
+  await p.getByLabel("חבילות בקרטון", { exact: true }).fill("12");
   await click("שמירת גודל");
   await p.getByLabel("קרטונים של 12").fill("2");
   await click("הצבת הכמות");

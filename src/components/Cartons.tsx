@@ -1,18 +1,29 @@
 import { useState } from "react";
 import { PackageOpen, X, Plus, Minus } from "lucide-react";
-import type { Tables } from "../types/database";
 import { AmountInput } from "./AmountInput";
-import { calculate, decimal, addCartonSize } from "../services/quick";
-type Product = Tables["products"];
+import { InlinePacks, UnitField } from "./PackFields";
+import { decimal } from "../services/quick";
+import { amount } from "../services/ops";
+import {
+  caption,
+  code,
+  converted,
+  packs,
+  preferred,
+  remember,
+  makePack,
+  addPack,
+  type Product,
+  type Pack,
+} from "../services/packaging";
 export function Cartons({
   p,
   apply,
 }: {
   p?: Product;
-  apply: (qty: number) => void;
+  apply: (n: number) => void;
 }) {
   const [visible, show] = useState(false);
-
   return (
     <>
       <button type="button" className="boxcalc" onClick={() => show(true)}>
@@ -34,22 +45,33 @@ function Calculator({
   apply: (n: number) => void;
   close: () => void;
 }) {
-  const key = product ? "carton:" + product.id : "";
-  const [added, append] = useState<number[]>([]),
-    [draft, write] = useState(""),
+  const base = product?.unit || "יחידה";
+  const [options, setOptions] = useState<Pack[]>(() =>
+    product ? preferred(product) : [],
+  );
+  const [first] = useState(() =>
+    product ? localStorage.getItem("carton:" + product.id) : null,
+  );
+  const [draft, write] = useState(""),
+    [weight, weigh] = useState(""),
+    [unit, measure] = useState(""),
     [problem, report] = useState(""),
     [saving, wait] = useState(false);
+  const [values, set] = useState<Record<string, string>>({}),
+    [last, used] = useState<Pack>(),
+    [loose, extra] = useState("");
   async function add() {
     if (saving) return;
     try {
       wait(true);
-      const size = decimal(draft);
-      if (!Number.isInteger(size) || size < 1)
-        throw Error("יש להזין מספר יחידות שלם וגדול מאפס");
-      if (options.includes(size)) throw Error("גודל זה כבר קיים");
-      if (product) await addCartonSize(product, size);
-      append((a) => [...a, size]);
+      const pack = makePack(decimal(draft), weight, unit.trim(), base);
+      if (options.some((v) => code(v) === code(pack)))
+        throw Error("גודל זה כבר קיים");
+      if (product) await addPack(product, pack);
+      setOptions([...options, pack]);
       write("");
+      weigh("");
+      measure("");
       report("");
     } catch (e) {
       report((e as Error).message);
@@ -57,27 +79,19 @@ function Calculator({
       wait(false);
     }
   }
-  const [first] = useState(() => Number(localStorage.getItem(key)));
-  const options = [
-    ...new Set([...(product?.carton_sizes || []), ...added]),
-  ].sort((a, b) => Number(b === first) - Number(a === first));
-  const [values, set] = useState<Record<string, string>>({}),
-    [last, remember] = useState<number>(),
-    [loose, extra] = useState("");
-  const boxes = options.map((size) => ({
-    size,
-    qty: /^[0-9]+$/.test(values[size] || "0") ? Number(values[size] || 0) : NaN,
-  }));
   let total = 0,
     error = "";
   try {
-    total = calculate(boxes, decimal(loose || "0"));
+    total = decimal(loose || "0");
+    for (const pack of options)
+      total += converted(pack, values[code(pack)] || "0", "0", base).total;
+    total = amount(+total.toFixed(3));
   } catch (e) {
     error = (e as Error).message;
   }
-  function change(size: number, value: string) {
-    set({ ...values, [size]: value });
-    if (Number(value) > 0) remember(size);
+  function change(pack: Pack, value: string) {
+    set({ ...values, [code(pack)]: value });
+    if (Number(value) > 0) used(pack);
   }
   return (
     <dialog
@@ -95,83 +109,96 @@ function Calculator({
     >
       <header>
         <h2>ספירה בקרטונים</h2>
-        <button type="button" onClick={close}>
+        <button type="button" aria-label="סגירת מחשבון" onClick={close}>
           <X />
         </button>
       </header>
       <b>{product?.name || "חישוב לפי אריזה"}</b>
-      <small>אפשר לשלב כמה גדלים באותה ספירה</small>
-      <div className="sizeEntry">
+      <small>
+        אפשר לשלב כמה גדלים. ללא תכולה, חבילה אחת שווה יחידת מלאי אחת.
+      </small>
+      <div className="packedit">
         <label>
-          יחידות בקרטון
+          חבילות בקרטון
           <AmountInput
             integer
-            placeholder="לדוגמה 12"
+            aria-label="חבילות בקרטון"
+            placeholder="12"
             value={draft}
             onChange={(e) => {
               write(e.target.value);
               report("");
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                void add();
-              }
-            }}
           />
         </label>
-        <button type="button" disabled={saving || !draft} onClick={add}>
-          {product ? "שמירת גודל" : "הוספת גודל"}
-        </button>
+        <label>
+          תכולה לחבילה
+          <AmountInput
+            placeholder="500"
+            value={weight}
+            onChange={(e) => weigh(e.target.value)}
+          />
+        </label>
+        <UnitField unit={unit} update={measure} />
       </div>
+      <button
+        type="button"
+        className="newpack"
+        disabled={saving || !draft}
+        onClick={add}
+      >
+        <Plus />
+        {product ? "שמירת גודל" : "הוספת גודל"}
+      </button>
       {problem && <p role="alert">{problem}</p>}
       {!options.length && (
         <small>
           {product
-            ? "הוסיפו גודל ראשון כאן. הוא יישמר בכרטיס המוצר."
+            ? "הגודל יישמר בכרטיס המוצר."
             : "הגודל ישמש לחישוב הנוכחי בלבד."}
         </small>
       )}
-      {options.map((size) => (
-        <div className="boxline" key={size}>
-          <span>
-            {size} בקרטון{size === first && <small>בשימוש אחרון</small>}
-          </span>
-          <button
-            type="button"
-            aria-label={"הפחתת קרטון " + size}
-            onClick={() =>
-              change(size, String(Math.max(0, Number(values[size] || 0) - 1)))
-            }
-          >
-            <Minus />
-          </button>
-          <AmountInput
-            aria-label={"קרטונים של " + size}
-            integer
-
-            min="0"
-
-            placeholder="0"
-            value={values[size] || ""}
-            onChange={(e) => change(size, e.target.value)}
-          />
-          <button
-            type="button"
-            aria-label={"הוספת קרטון " + size}
-            onClick={() => change(size, String(Number(values[size] || 0) + 1))}
-          >
-            <Plus />
-          </button>
-        </div>
-      ))}
+      {options.map((pack) => {
+        const key = code(pack),
+          n = values[key] || "",
+          label = typeof pack === "number" ? packs(pack) : caption(pack);
+        return (
+          <div className="boxline" key={key}>
+            <span>
+              {caption(pack)}
+              {first === key && <small>בשימוש אחרון</small>}
+            </span>
+            <button
+              type="button"
+              aria-label={"הפחתת קרטון " + label}
+              onClick={() =>
+                change(pack, String(Math.max(0, Number(n || 0) - 1)))
+              }
+            >
+              <Minus />
+            </button>
+            <AmountInput
+              integer
+              aria-label={"קרטונים של " + label}
+              placeholder="0"
+              value={n}
+              onChange={(e) => change(pack, e.target.value)}
+            />
+            <button
+              type="button"
+              aria-label={"הוספת קרטון " + label}
+              onClick={() => change(pack, String(Number(n || 0) + 1))}
+            >
+              <Plus />
+            </button>
+          </div>
+        );
+      })}
       <label>
-        יחידות בודדות
+        יתרה ב{base}
         <AmountInput
-          min="0"
-
+          aria-label="יחידות בודדות"
           placeholder="0"
-          inputMode="decimal"
           value={loose}
           onChange={(e) => extra(e.target.value)}
         />
@@ -180,7 +207,7 @@ function Calculator({
         <p role="alert">{error}</p>
       ) : (
         <p>
-          סה״כ <strong>{total}</strong> {product?.unit || "יחידות"}
+          סה״כ <strong>{total}</strong> {base}
         </p>
       )}
       <button
@@ -188,16 +215,15 @@ function Calculator({
         className="primary"
         disabled={
           saving ||
-          !!draft ||
-          !!error ||
+          !!(draft || weight || unit || error) ||
           (!Object.values(values).some(Boolean) && !loose)
         }
         onClick={() => {
           const recent =
-            last && Number(values[last]) > 0
+            last && Number(values[code(last)]) > 0
               ? last
-              : boxes.find((b) => b.qty > 0)?.size;
-          if (recent && key) localStorage.setItem(key, String(recent));
+              : options.find((v) => Number(values[code(v)]) > 0);
+          if (recent && product) remember(product, recent);
           apply(total);
           close();
         }}
@@ -207,12 +233,64 @@ function Calculator({
     </dialog>
   );
 }
+export function QuickQuantity({
+  p,
+  name,
+  label,
+  value,
+  set,
+  min = 0,
+  inline = false,
+}: {
+  p?: Product;
+  name?: string;
+  label: string;
+  value: string;
+  set: (s: string) => void;
+  min?: number;
+  inline?: boolean;
+}) {
+  const [revision, reset] = useState(0);
+  const enabled = inline && p && !!p.carton_sizes?.length;
+  function manual(v: string) {
+    reset((x) => x + 1);
+    set(v);
+  }
+  return (
+    <div className={enabled ? "haspacks" : "plainqty"}>
+      {enabled && (
+        <>
+          {name && <b>{label}</b>}
+          <InlinePacks
+            key={revision + JSON.stringify(p.carton_sizes)}
+            p={p}
+            apply={set}
+          />
+        </>
+      )}
+      <label>
+        {enabled ? "סה״כ (" + p.unit + ")" : name ? label : null}
+        <AmountInput
+          name={name}
+          aria-label={label}
+          placeholder={name ? "כמות" : "בפועל"}
+          required
+          min={min}
+          value={value}
+          onChange={(e) => manual(e.target.value)}
+        />
+      </label>
+      <Cartons p={p} apply={(n) => manual(String(n))} />
+    </div>
+  );
+}
 export function Quantity({
   p,
   name,
   label,
   value,
-  min = 0,
+  min,
+  inline,
 }: {
   p?: Product;
   name: string;
@@ -220,24 +298,18 @@ export function Quantity({
   value?: number | string | null;
   min?: number;
   type?: string;
+  inline?: boolean;
 }) {
   const [v, set] = useState(String(value ?? ""));
   return (
-    <div>
-      <label>
-        {label}
-        <AmountInput
-          name={name}
-          required
-
-          inputMode="decimal"
-          min={min}
-
-          value={v}
-          onChange={(e) => set(e.target.value)}
-        />
-      </label>
-      <Cartons p={p} apply={(n) => set(String(n))} />
-    </div>
+    <QuickQuantity
+      p={p}
+      name={name}
+      label={label}
+      min={min}
+      value={v}
+      set={set}
+      inline={inline}
+    />
   );
 }

@@ -75,7 +75,7 @@ try {
   await row.locator("strong").filter({ hasText: "33" }).waitFor();
   await click("בדוק תיקייה זאת");
   const line = p.locator(".countrow").filter({ hasText: "אבוקדו" });
-  await line.getByText("קרטונים").click();
+  await line.locator(".boxcalc").click();
   assert.equal(
     await p.locator(".boxline input").first().getAttribute("aria-label"),
     "קרטונים של 12",

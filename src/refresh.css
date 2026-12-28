@@ -1292,3 +1292,154 @@ input[inputmode="numeric"] {
   font-weight: 700;
   min-height: 40px;
 }
+.packsetup {
+  border: 1px solid #dfd9f8;
+  background: #f8f6ff;
+  padding: 12px;
+  border-radius: 20px;
+}
+.packsetup legend {
+  font-weight: 700;
+  padding-inline: 6px;
+}
+.packedit {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 7px;
+  align-items: end;
+  margin: 12px 0;
+}
+.calc .packedit {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.packedit label,
+.inlinepacks label {
+  font-size: 13px;
+  min-width: 0;
+}
+.packedit input,
+.countrow form .packedit label input,
+.countrow form .calc .packedit input {
+  padding: 9px 6px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.packedit button {
+  padding: 5px;
+}
+.calc .newpack {
+  background: #f0edff;
+  color: #4934aa;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.haspacks {
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid #ded7ff;
+  background: #f8f7ff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.haspacks > b,
+.inlinepacks {
+  grid-column: 1/-1;
+}
+.inlinepacks {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 7px;
+  align-items: end;
+}
+.inlinepacks output,
+.inlinepacks small {
+  grid-column: 1/-1;
+  color: #45379a;
+  font-size: 14px;
+}
+.inlinepacks small[role="alert"] {
+  color: #9f3528;
+}
+.inlinepacks select,
+.inlinepacks input,
+.countrow form .inlinepacks input,
+.countrow form .haspacks > label input {
+  width: 100%;
+  padding: 8px;
+  min-width: 0;
+  min-height: 43px;
+}
+.countrow:has(.haspacks) {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 450px) auto;
+}
+.countrow form .haspacks {
+  width: 100%;
+  flex-basis: 100%;
+}
+.countrow .plainqty {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.countrow form .plainqty > label input {
+  width: 86px;
+  margin: 0;
+}
+.countrow form:has(.plainqty) {
+  gap: 4px;
+}
+.countrow form .calc .packedit input {
+  margin-top: 4px;
+}
+.haspacks > .boxcalc {
+  padding: 8px 10px !important;
+}
+@media (max-width: 900px) {
+  .countrow:has(.haspacks) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .countrow:has(.haspacks) form {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .countrow form .plainqty {
+    flex: 1;
+  }
+  .countrow form .plainqty > label {
+    flex: 1;
+  }
+  .countrow form .plainqty > label input {
+    width: 100%;
+    min-width: 60px;
+  }
+}
+@media (max-width: 510px) {
+  .inlinepacks {
+    grid-template-columns: 1fr 1fr;
+  }
+  .inlinepacks label:first-child {
+    grid-column: 1/-1;
+  }
+  .packedit {
+    gap: 4px;
+  }
+  .packedit label {
+    font-size: 11px;
+  }
+  .calc .packedit label {
+    font-size: 12px;
+  }
+  .packedit button {
+    padding: 3px;
+  }
+  .countrow form .plainqty {
+    flex-basis: 100%;
+  }
+  .haspacks {
+    padding: 9px;
+  }
+}

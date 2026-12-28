@@ -1,5 +1,7 @@
 import { AmountInput } from "./AmountInput";
-import { sizes, decimal } from "../services/quick";
+import { PackFields } from "./PackFields";
+import { definitions } from "../services/packaging";
+import { decimal } from "../services/quick";
 import { Quantity } from "./Cartons";
 import { tree } from "../services/tree";
 import { useState, useEffect, useRef, type FormEvent } from "react";
@@ -218,7 +220,7 @@ export default function Editor({
               ...(p ?? product(name)),
               name,
               folder_id: str("folder") || null,
-              carton_sizes: sizes(str("cartons")),
+              carton_sizes: definitions(f, required("unit")),
               category: required("category"),
               unit: required("unit"),
               current_qty: p?.current_qty ?? num("qty"),
@@ -437,15 +439,7 @@ export default function Editor({
                 value={p?.last_unit_price}
               />
             </div>
-            <label>
-              כמות בקרטון · אפשר כמה גדלים
-              <input
-                name="cartons"
-                placeholder="לדוגמה 6, 12, 24"
-                defaultValue={p?.carton_sizes?.join(", ") ?? edit.draftSize}
-              />
-              <small>הפרידו בפסיקים את מספר היחידות בכל גודל</small>
-            </label>
+            <PackFields product={p} draft={edit.draftSize} />
             {contacts("pref", "ספק מועדף", p?.preferred_supplier_id)}
             {contacts("backup", "ספק חלופי", p?.backup_supplier_id)}
           </>
@@ -479,11 +473,39 @@ export default function Editor({
         {k === "תקלה" && (
           <>
             <Field label="כותרת" name="title" value={t?.title || source} />
-            <Field
-              label="מיקום"
-              name="location"
-              value={t?.location || edit.draftLocation}
-            />
+            <label>
+              מיקום
+              <input
+                required
+                name="location"
+                list="campus-areas"
+                placeholder="בחירת אזור או הקלדת מיקום ומספר חדר עדכני"
+                maxLength={200}
+                defaultValue={t?.location || edit.draftLocation}
+              />
+            </label>
+            <datalist id="campus-areas">
+              {[
+                "בית המדרש",
+                "מטבח",
+                "חדר האוכל",
+                "לובי הפנימייה",
+                "פנימייה",
+                "חדר כביסה",
+                "מחסן מצעים",
+                "גלריה",
+                "חדר לימוד",
+                "ספרייה",
+                "משרד",
+                "מטבחון",
+                "מרפסת",
+                "רחבת הכניסה",
+                "חצר",
+                "גינה",
+              ].map((place) => (
+                <option value={place} key={place} />
+              ))}
+            </datalist>
             <div className="pair">
               <label>
                 דחיפות
@@ -693,6 +715,7 @@ export default function Editor({
                     <Quantity
                       p={live.products.find((x) => x.id === i.product_id)}
                       key={i.id}
+                      inline
                       name={i.id}
                       label={
                         "התקבל כעת • " +

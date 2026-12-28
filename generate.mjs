@@ -12,7 +12,8 @@ for (let [, name, body] of sql.matchAll(
   names.push(name);
   code += name + ": {\n";
   if (name === "products")
-    code += "carton_sizes?: number[]\nfolder_id?: string | null\n";
+    code +=
+      "carton_sizes?: (number|{packs:number,content:number,unit:string})[]\nfolder_id?: string | null\n";
   for (let line of body.trim().split("\n")) {
     let [key, t] = line.trim().replace(/,$/, "").split(" ");
     let type =
