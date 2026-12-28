@@ -1,0 +1,22 @@
+# Yeshiva Ops
+
+## פתיחה במחשב
+הפעילו את Start.cmd ב־Windows עם Node.js 24 ומעלה. הקובץ פותח את http://127.0.0.1:4173 בדפדפן. השאירו את חלון השרת פתוח. אם השרת כבר רץ, פתחו ישירות את הכתובת. לאחר שינויי קוד הריצו npm run build וסגרו את כל הלשוניות הישנות לפני פתיחה מחדש.
+
+בפתיחה ראשונה מופיע תג הדגמה. בתחתית התפריט הצדדי לחצו על **מעבר לנתוני הישיבה**. בטלפון פתחו את ״עוד״. סביבת העבודה נפתחת עם שלוש תבניות ורשומות תפעול ריקות. שתי הסביבות שומרות נתונים בנפרד. התחילו בספקים וצוות, הוסיפו מוצרים וצרו הזמנה. קליטת סחורה זמינה להזמנה שסומנה כהוזמנה.
+
+## שמירה ובקרה
+הנתונים שייכים לדפדפן, לפרופיל ולכתובת המדויקת כולל היציאה. מחיקת נתוני האתר מסירה גם את היומן. אין כניסה בסיסמה במצב מקומי. עבדו בפרופיל פרטי של מנהל הישיבה במכשיר מוגן. אין גיבוי חיצוני אוטומטי. החשבוניות נשמרות כתמונות מקומיות עד 5MB לתמונה ומופיעות גם בגרסאות היומן. עקבו אחר נפח האחסון.
+
+ביומן בחרו פעולה ולחצו על שחזור. אם יש שינוי מאוחר תלוי, בטלו אותו קודם. ביטול קליטה מחזיר גם את המלאי, המחיר, שורות ההזמנה והדירוג. ביטול יתרת הזמנה חלקית משאיר את מה שכבר נקלט. המרה להזמנה מסירה את הפריט מרשימת הקניות. המרה לקטלוג מקשרת אותו ומשאירה אותו ברשימה.
+
+## Developer handoff
+Read AGENTS.md, SPEC.md and PROJECT_STATE.md. Use npm ci, npm run dev, npm test, node tests/sql.mjs, npx tsc --noEmit and npm run build. Run node tests/browser.mjs with Chrome installed. Screenshots go to ../../work relative to the repository. The tests use disposable databases. To regenerate database types after reviewing a schema change run node generate.mjs then npx prettier --write src/types/database.ts. Checklist JSON uses string arrays for templates and immutable labels with done flags for runs. Audit JSON stores per-table changed rows in matching before/after arrays.
+
+### Deployment
+Enable GitHub Pages with GitHub Actions as source and manually dispatch the Pages workflow. Only dist is uploaded. The site uses relative assets and a scoped service worker. Open once online over HTTPS or localhost before offline use. Development mode does not register a service worker.
+
+For Android run npm run android then npx cap open android with an installed Android SDK. Build and sign in Android Studio. On device, open the bell and enable local reminders. These are one-shot 09:00 reminders scheduled on data refresh. Verify permission, time zone, reboot and battery behaviour on the target device.
+
+### Optional Supabase adapter
+Use a dedicated project. In a single SQL transaction apply supabase/schema.sql followed by supabase/sync.sql before committing. The first file alone has no RLS. The second restricts domain tables and the scorecard to server access and creates an authenticated, per-user snapshot table. Define VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY locally, never a privileged key. After integrating Supabase Auth, call syncSnapshot from src/services/sync.ts explicitly for a single account in the live workspace. fetchSnapshot returns remote data for inspection. The adapter refuses divergent histories and does not automatically import, merge or replicate individual relational rows. No credentials are bundled. Agent integrations should call agentApi with the correct actor inside a trusted application context.
