@@ -17,6 +17,7 @@ const entities: Record<string, string> = {
   inventory_folders: "תיקיות",
   stock_counts: "ספירות מלאי",
   stock_lines: "ספירת פריט",
+  notes: "פתקים",
   products: "מלאי",
   orders: "הזמנות",
   tickets: "תקלות",

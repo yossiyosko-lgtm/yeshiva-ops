@@ -1,3 +1,4 @@
+import { Cartons } from "../components/Cartons";
 import { useState } from "react";
 import { ArrowRight, Check, Search } from "lucide-react";
 import type { State, Tables } from "../types/database";
@@ -9,7 +10,15 @@ export const statuses = {
   cancelled: "בוטלה",
 };
 type Line = Tables["stock_lines"];
-function Row({ line: l, editing }: { line: Line; editing: boolean }) {
+function Row({
+  line: l,
+  editing,
+  p,
+}: {
+  line: Line;
+  editing: boolean;
+  p?: Tables["products"];
+}) {
   const [value, set] = useState(l.actual?.toString() ?? ""),
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
@@ -66,6 +75,10 @@ function Row({ line: l, editing }: { line: Line; editing: boolean }) {
           >
             תואם
           </button>
+          <Cartons
+            p={p?.unit === l.unit ? p : undefined}
+            apply={(n) => set(String(n))}
+          />
         </form>
       )}
       <div>
@@ -167,7 +180,12 @@ export default function Count({
       </div>
       <article>
         {shown.map((l) => (
-          <Row key={l.id + ":" + l.actual} line={l} editing={editing} />
+          <Row
+            key={l.id + ":" + l.actual}
+            line={l}
+            editing={editing}
+            p={s.products.find((p) => p.id === l.item_id)}
+          />
         ))}
         {!shown.length && <small>אין מוצרים בתצוגה זו</small>}
       </article>

@@ -118,7 +118,7 @@ export default function Inventory({ s, open, run, initial }: Input) {
           ),
           dest,
         );
-      say("הועבר אל " + t.path(dest));
+
       pick([]);
       navigator.vibrate?.(12);
     } catch (e) {
@@ -448,7 +448,7 @@ export default function Inventory({ s, open, run, initial }: Input) {
               folder(name, dest, editing || undefined)
                 .then(() => {
                   edit(undefined);
-                  say("התיקייה נשמרה");
+
                   search("");
                   by("");
                 })

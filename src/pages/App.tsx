@@ -1,3 +1,5 @@
+import Notes from "./Notes";
+import UndoBar from "../components/UndoBar";
 import Campus from "../components/Campus";
 import { useState, useEffect } from "react";
 import {
@@ -15,6 +17,7 @@ import {
   X,
   CalendarDays,
   Database,
+  StickyNote,
   Bell,
 } from "lucide-react";
 import type { State } from "../types/database";
@@ -33,6 +36,7 @@ export const pages = [
   "רשימות בדיקה",
   "ספקים וצוות",
   "יומן פעולות",
+  "פתקים",
 ];
 const icons = [
   LayoutDashboard,
@@ -43,6 +47,7 @@ const icons = [
   ListChecks,
   Users,
   History,
+  StickyNote,
 ];
 export const adds: Edit["kind"][] = [
   "הזמנה",
@@ -83,7 +88,6 @@ export default function App({ s }: { s: State }) {
   async function run(fn: () => Promise<unknown>) {
     try {
       await fn();
-      msg("השינוי נשמר");
     } catch (e) {
       msg((e as Error).message);
     }
@@ -159,6 +163,14 @@ export default function App({ s }: { s: State }) {
               year: "numeric",
             })}
           </div>
+          <button
+            className="noteJump"
+            aria-label="פתק מהיר"
+            onClick={() => go(8)}
+          >
+            <StickyNote />
+            <span>פתק מהיר</span>
+          </button>
           <button aria-label="התראות" onClick={() => bell(!alerts)}>
             <Bell />
             {!!(urgent.length + late.length + low.length) && <i />}
@@ -218,7 +230,10 @@ export default function App({ s }: { s: State }) {
               </button>
             )}
           </header>
-          {page === 0 ? (
+          <div hidden={page !== 8}>
+            <Notes s={s} open={open} />
+          </div>
+          {page === 8 ? null : page === 0 ? (
             <Home {...props} />
           ) : (
             <Lists
@@ -231,13 +246,13 @@ export default function App({ s }: { s: State }) {
         </div>
       </main>
       <div className="dock">
-        {[0, 1, 2, 4, 8].map((i) => {
+        {[0, 1, 2, 4, 9].map((i) => {
           const I = icons[i] || Menu;
           return (
             <button
               key={i}
               className={page === i ? "selected" : ""}
-              onClick={() => (i === 8 ? show(true) : go(i))}
+              onClick={() => (i === 9 ? show(true) : go(i))}
             >
               <I />
               {pages[i] || "עוד"}
@@ -251,10 +266,10 @@ export default function App({ s }: { s: State }) {
           s={s}
           close={(m) => {
             open(undefined);
-            if (m) msg(m);
           }}
         />
       )}
+      <UndoBar />
       {toast && (
         <div className="toast" role="status">
           {toast}

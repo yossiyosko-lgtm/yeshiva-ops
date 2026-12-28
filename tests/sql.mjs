@@ -6,7 +6,7 @@ const db = new PGlite({ extensions: { pgcrypto } });
 await db.exec(
   "create role anon; create role authenticated; create schema auth; create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$; grant usage on schema auth to authenticated;",
 );
-for (const name of ["schema", "sync", "inventory"])
+for (const name of ["schema", "sync", "inventory", "notes"])
   await db.exec(fs.readFileSync("supabase/" + name + ".sql", "utf8"));
 await db.exec(
   "insert into suppliers(name,type) values('A','product_supplier')",

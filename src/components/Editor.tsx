@@ -1,3 +1,5 @@
+import { sizes } from "../services/quick";
+import { Quantity } from "./Cartons";
 import { tree } from "../services/tree";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { X, Plus, Trash2, Star } from "lucide-react";
@@ -49,6 +51,10 @@ export type Edit = {
     | "ביטול הזמנה";
   uid?: string;
   source?: string;
+  draftSize?: string;
+  draftName?: string;
+  draftQty?: string;
+  draftLocation?: string;
   key?: Exclude<keyof Tables, "audit_logs">;
 };
 export function Options({ map }: { map: Record<string, string> }) {
@@ -199,6 +205,7 @@ export default function Editor({
               ...(p ?? product(name)),
               name,
               folder_id: str("folder") || null,
+              carton_sizes: sizes(str("cartons")),
               category: required("category"),
               unit: required("unit"),
               current_qty: p?.current_qty ?? num("qty"),
@@ -377,7 +384,11 @@ export default function Editor({
         )}
         {k === "מוצר" && (
           <>
-            <Field label="שם המוצר" name="name" value={p?.name} />
+            <Field
+              label="שם המוצר"
+              name="name"
+              value={p?.name || edit.draftName}
+            />
             <label>
               תיקייה
               <select name="folder" defaultValue={p?.folder_id || source || ""}>
@@ -413,6 +424,15 @@ export default function Editor({
                 value={p?.last_unit_price}
               />
             </div>
+            <label>
+              כמות בקרטון · אפשר כמה גדלים
+              <input
+                name="cartons"
+                placeholder="לדוגמה 6, 12, 24"
+                defaultValue={p?.carton_sizes?.join(", ") ?? edit.draftSize}
+              />
+              <small>הפרידו בפסיקים את מספר היחידות בכל גודל</small>
+            </label>
             {contacts("pref", "ספק מועדף", p?.preferred_supplier_id)}
             {contacts("backup", "ספק חלופי", p?.backup_supplier_id)}
           </>
@@ -446,7 +466,11 @@ export default function Editor({
         {k === "תקלה" && (
           <>
             <Field label="כותרת" name="title" value={t?.title || source} />
-            <Field label="מיקום" name="location" value={t?.location} />
+            <Field
+              label="מיקום"
+              name="location"
+              value={t?.location || edit.draftLocation}
+            />
             <div className="pair">
               <label>
                 דחיפות
@@ -466,13 +490,17 @@ export default function Editor({
         )}
         {k === "פריט לקניות" && (
           <>
-            <Field label="שם הפריט" name="name" value={b?.item_name} />
+            <Field
+              label="שם הפריט"
+              name="name"
+              value={b?.item_name || edit.draftName}
+            />
             <Field
               label="כמות"
               name="qty"
               type="number"
               min={0.001}
-              value={b?.qty ?? 1}
+              value={b?.qty ?? edit.draftQty ?? 1}
             />
           </>
         )}
@@ -500,7 +528,12 @@ export default function Editor({
           <>
             <label>
               מוצר
-              <select required name="product" defaultValue={uid || ""}>
+              <select
+                required
+                name="product"
+                value={selected}
+                onChange={(e) => select(e.target.value)}
+              >
                 <option value="">בחירת מוצר</option>
                 {s.products.map((x) => (
                   <option key={x.id} value={x.id}>
@@ -527,7 +560,14 @@ export default function Editor({
                 </select>
               </label>
             )}
-            <Field name="qty" label="כמות" type="number" min={0.001} />
+            <Quantity
+              key={selected}
+              p={s.products.find((x) => x.id === selected)}
+              name="qty"
+              value={edit.draftQty}
+              label="כמות"
+              min={0.001}
+            />
           </>
         )}
         {k === "הזמנה" && (
@@ -566,7 +606,9 @@ export default function Editor({
                   />
                 )}
                 <div className="pair">
-                  <Field
+                  <Quantity
+                    key={l.p}
+                    p={s.products.find((x) => x.id === l.p)}
                     name={"q" + l.id}
                     type="number"
                     label="כמות"
@@ -635,7 +677,8 @@ export default function Editor({
                 {s.order_items
                   .filter((i) => i.order_id === selected)
                   .map((i) => (
-                    <Field
+                    <Quantity
+                      p={s.products.find((x) => x.id === i.product_id)}
                       key={i.id}
                       name={i.id}
                       label={

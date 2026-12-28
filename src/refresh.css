@@ -966,3 +966,284 @@ dialog[open],
     font-size: 13px;
   }
 }
+.top .noteJump {
+  margin-inline-start: auto;
+  color: #4d369f;
+  gap: 6px;
+}
+.undoStack {
+  position: fixed;
+  bottom: 20px;
+  left: 18px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  max-height: 25dvh;
+  overflow: auto;
+  pointer-events: none;
+  width: min(385px, 93vw);
+}
+.undoNotice {
+  background: #2d2559;
+  color: #fff;
+  border-radius: 24px;
+  padding: 6px 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  animation: arrive 0.22s ease;
+  box-shadow: inset 0 0 0 1px #ffffff24;
+  font-size: 14px;
+}
+.undoNotice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.undoNotice button {
+  pointer-events: auto;
+  color: white;
+  padding: 5px;
+  gap: 4px;
+  min-height: 36px;
+}
+.undoNotice button:first-of-type {
+  background: #d2f9e8;
+  color: #372c69;
+  padding: 6px 11px;
+}
+.undoNotice svg {
+  width: 17px;
+}
+.undoNotice button:hover {
+  color: #302755;
+}
+.undoStack:has(.undoNotice:nth-child(3)) .undoNotice:not(:last-child) {
+  display: none;
+}
+body:has(dialog[open]) .undoStack {
+  visibility: hidden;
+}
+.boxcalc,
+.countrow form .boxcalc {
+  background: #ece8ff;
+  color: #4934a5;
+  font-size: 14px;
+  padding: 6px 10px;
+  min-height: 36px;
+  margin-top: 6px;
+}
+.calc {
+  padding: 18px;
+  width: min(420px, 96vw);
+  margin: auto;
+  border-radius: 24px;
+}
+.calc header,
+.calc p,
+.boxline {
+  margin: 10px 0;
+}
+.calc p {
+  background: #f1eeff;
+  padding: 10px;
+  border-radius: 14px;
+}
+.calc strong {
+  font-size: 22px;
+}
+.calc .primary {
+  width: 100%;
+}
+.boxline,
+.ink,
+.suggest b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.boxline span {
+  flex: 1;
+  font-weight: 600;
+}
+.boxline button {
+  background: #eeeaff;
+  border-radius: 50%;
+  padding: 8px;
+  min-height: 36px;
+}
+.boxline input,
+.countrow form .boxline input {
+  width: 65px;
+  text-align: center;
+  flex: none;
+}
+.countrow form .calc label input {
+  width: 100%;
+}
+.countrow:has(.boxcalc) {
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 360px) auto;
+}
+.countrow form:has(.boxcalc) {
+  flex-wrap: wrap;
+}
+.countrow form .boxcalc {
+  margin: 0;
+}
+.notebook {
+  max-width: 1000px;
+  margin: auto;
+}
+.notebook .paper {
+  background: linear-gradient(135deg, #fffdf4, #fffae7);
+  margin-bottom: 20px;
+  border-color: #f3eac4;
+}
+.paper textarea {
+  background: transparent;
+  border: none;
+  resize: vertical;
+  font-size: 19px;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+.sketch canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: radial-gradient(#e6e3ef 1px, white 1px) 0 0/17px 17px;
+  touch-action: none;
+  cursor: crosshair;
+  border-radius: 15px;
+}
+.ink {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.ink button[aria-pressed] {
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border: 3px solid white;
+}
+.ink button[aria-pressed="true"] {
+  outline: 2px solid #7461d0;
+}
+.suggest {
+  background: #f3efff;
+  border-radius: 20px;
+  padding: 15px;
+  color: #4d388c;
+}
+.suggest .actions {
+  margin-top: 10px;
+}
+.suggest .actions button {
+  background: white;
+  color: #5740b4;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.noteContent {
+  display: block;
+  white-space: pre-wrap;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  color: #2e2852;
+  width: 100%;
+}
+.noteContent img {
+  margin-top: 9px;
+  max-height: 220px;
+}
+@media (max-width: 1020px) {
+  .undoStack {
+    bottom: calc(81px + env(safe-area-inset-bottom));
+    left: 3.5vw;
+  }
+  .undoStack .undoNotice:not(:last-child) {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .countrow:has(.boxcalc) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .top .noteJump span {
+    display: none;
+  }
+  .top .noteJump {
+    margin-inline-start: 0;
+  }
+  .top .flex {
+    flex-wrap: wrap;
+  }
+  .top button {
+    min-width: 35px;
+  }
+  .calc {
+    margin: auto auto 0;
+  }
+  .countrow form:has(.boxcalc) > input {
+    min-width: 82px;
+  }
+  .boxline input,
+  .countrow form .boxline input {
+    width: 55px;
+  }
+  .top .flex em {
+    display: inline-flex;
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+  .top .flex {
+    font-size: 11px;
+  }
+  .top {
+    gap: 3px;
+  }
+}
+
+.undoStack .undoNotice:not(:last-child),
+.undoStack:has(.undoNotice:nth-child(3)) .undoNotice:not(:last-child) {
+  display: flex;
+}
+.undoStack {
+  max-height: min(22dvh, 175px);
+}
+.undoNotice:has(button:only-of-type) span {
+  white-space: normal;
+}
+.undoNotice button:first-of-type {
+  flex-shrink: 0;
+}
+.calc label input {
+  display: block;
+}
+.calc::backdrop {
+  background: #21194455;
+}
+.undoNotice {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+}
+.undoNotice:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 100%;
+  height: 2px;
+  background: #8ae2ce;
+  animation: timeout 6s linear forwards;
+  transform-origin: right;
+}
+@keyframes timeout {
+  to {
+    transform: scaleX(0);
+  }
+}

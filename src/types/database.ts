@@ -12,6 +12,7 @@ export interface Tables {
     created_at: string | null;
   };
   products: {
+    carton_sizes?: number[];
     folder_id?: string | null;
     id: string;
     name: string;
@@ -142,6 +143,14 @@ export interface Tables {
     expected: number;
     actual: number | null;
   };
+  notes: {
+    id: string;
+    body: string;
+    sketch: string | null;
+    pinned: boolean;
+    created_at: string;
+    updated_at: string;
+  };
 }
 export const names = [
   "suppliers",
@@ -158,6 +167,7 @@ export const names = [
   "inventory_folders",
   "stock_counts",
   "stock_lines",
+  "notes",
 ] as const;
 export type State = { [K in keyof Tables]: Tables[K][] };
 export interface SupplierScorecard {

@@ -14,6 +14,8 @@ db.version(2).stores({
   stock_lines: "id,count_id",
   products: "id,folder_id",
 });
+db.version(3).stores({ notes: "id,updated_at" });
+export const changes = new EventTarget();
 export const id = () => crypto.randomUUID();
 export const now = () => new Date().toISOString();
 export const read = () =>
@@ -104,7 +106,7 @@ export function change(
         Date.parse(before.audit_logs[0]?.created_at || "1970-01-01") + 1,
       ),
     ).toISOString();
-    await db.table("audit_logs").add({
+    const log = {
       id: id(),
       entity_type: key,
       entity_id: entity,
@@ -114,7 +116,12 @@ export function change(
       reason,
       actor,
       created_at: stamp,
-    } satisfies Tables["audit_logs"]);
+    } satisfies Tables["audit_logs"];
+    await db.table("audit_logs").add(log);
+    if (action !== "אתחול")
+      Dexie.currentTransaction!.on("complete", () => {
+        changes.dispatchEvent(new CustomEvent("saved", { detail: log }));
+      });
   });
 }
 export function undo(log: Tables["audit_logs"]) {
