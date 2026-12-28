@@ -1,3 +1,4 @@
+import Campus from "../components/Campus";
 import { useState, useEffect } from "react";
 import {
   BookOpen,
@@ -183,15 +184,18 @@ export default function App({ s }: { s: State }) {
           )}
         </div>
         <div className="wrap">
-          <header className="heading">
+          <header className={page === 0 ? "heading hero" : "heading"}>
+            {page === 0 && <Campus />}
             <div>
               <h1>{pages[page]}</h1>
               <small>
                 {page === 0
                   ? "תמונת מצב יומית של הישיבה"
-                  : page === 7
-                    ? "מעקב ושחזור שינויים"
-                    : "ניהול " + pages[page]}
+                  : page === 1
+                    ? "תיקיות, מוצרים וספירות"
+                    : page === 7
+                      ? "מעקב ושחזור שינויים"
+                      : "ניהול " + pages[page]}
               </small>
             </div>
             {page !== 1 && page < 7 && (

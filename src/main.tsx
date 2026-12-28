@@ -5,7 +5,9 @@ import { read } from "./db/localDb";
 import { seed } from "./db/seed";
 import App from "./pages/App";
 import { notifications } from "./services/notifications";
+import "@fontsource-variable/heebo";
 import "./style.css";
+import "./refresh.css";
 function Root() {
   const s = useLiveQuery(read),
     [, tick] = useState(0);

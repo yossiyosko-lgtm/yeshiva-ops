@@ -1,30 +1,88 @@
-import { useState } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import {
   FolderPlus,
-  FolderClosed,
-  ClipboardList,
+  Folder,
+  ClipboardCheck,
   Plus,
   Pencil,
   Trash2,
   History,
   Search,
+  ArrowUp,
+  Ellipsis,
+  FolderInput,
+  Package,
+  ChevronLeft,
+  X,
+  Boxes,
+  ShoppingBag,
+  PackageMinus,
+  Home,
+  SlidersHorizontal,
 } from "lucide-react";
-import { tree, type Folder } from "../services/tree";
+import { tree, type Folder as Dir } from "../services/tree";
 import { begin, folder, moveProducts } from "../services/counts";
+import { useExplorer, type NodeItem } from "../components/useExplorer";
 import type { Props } from "./App";
 import Count, { statuses } from "./Count";
 type Input = Pick<Props, "open" | "run" | "s"> & { initial: string };
+function Popup({
+  close,
+  children,
+  x,
+  y,
+}: {
+  close: () => void;
+  children: ReactNode;
+  x?: number;
+  y?: number;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    if (x != null && y != null && innerWidth > 700) {
+      el.style.margin = "0";
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      el.style.left =
+        Math.max(10, Math.min(innerWidth - el.offsetWidth - 12, x - 20)) + "px";
+      el.style.top =
+        Math.max(10, Math.min(innerHeight - el.offsetHeight - 12, y - 8)) +
+        "px";
+    }
+  }, [x, y]);
+  return (
+    <dialog
+      className={"pop " + (x != null ? "context" : "")}
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div>{children}</div>
+    </dialog>
+  );
+}
 export default function Inventory({ s, open, run, initial }: Input) {
   const [location, locate] = useState<string | null>(null),
     [q, search] = useState(""),
     [filter, by] = useState(initial),
     [selected, pick] = useState<string[]>([]),
-    [editing, edit] = useState<Folder | null | undefined>(),
+    [editing, edit] = useState<Dir | null | undefined>(),
     [current, view] = useState(""),
     [history, show] = useState(false),
-    [busy, lock] = useState(false);
+    [busy, lock] = useState(false),
+    [moving, choose] = useState<NodeItem>(),
+    [hint, say] = useState(""),
+    [destQuery, find] = useState("");
+  const [folderError, report] = useState("");
+  useEffect(() => report(""), [editing]);
   const t = tree(s),
-    root = location && t.nodes.has(location) ? location : null;
+    root = location && t.nodes.has(location) ? location : null,
+    chain = t.chain(root),
+    parent = chain.at(-1)?.parent_id ?? null;
   const all = t.scope(root),
     children = t.options.filter((f) => f.parent_id === root);
   const active = s.stock_counts.find((c) => c.id === current);
@@ -32,6 +90,42 @@ export default function Inventory({ s, open, run, initial }: Input) {
     b.created_at.localeCompare(a.created_at),
   );
   const chosen = s.products.filter((p) => selected.includes(p.id));
+  const source = (item: NodeItem) =>
+    ("parent_id" in item ? item.parent_id : item.folder_id) ?? null;
+  const group = (item: NodeItem) =>
+    "current_qty" in item && selected.includes(item.id) ? chosen : [item];
+  const valid = (item: NodeItem, dest: string | null) =>
+    group(item).some((p) => source(p) !== dest) &&
+    !("parent_id" in item && t.inside(item.id, dest));
+  useEffect(() => {
+    if (hint) {
+      const n = setTimeout(() => say(""), 2900);
+      return () => clearTimeout(n);
+    }
+  }, [hint]);
+  async function move(item: NodeItem, dest: string | null) {
+    if (!valid(item, dest)) {
+      say("אי אפשר להעביר ליעד הזה");
+      return;
+    }
+    choose(undefined);
+    try {
+      if ("parent_id" in item) await folder(item.name, dest, item);
+      else
+        await moveProducts(
+          (selected.includes(item.id) ? chosen : [item]).filter(
+            (p) => source(p) !== dest,
+          ),
+          dest,
+        );
+      say("הועבר אל " + t.path(dest));
+      pick([]);
+      navigator.vibrate?.(12);
+    } catch (e) {
+      say((e as Error).message);
+    }
+  }
+  const { events, drag, menu, context, showMenu } = useExplorer(move);
   function navigate(id: string | null) {
     locate(id);
     search("");
@@ -39,6 +133,27 @@ export default function Inventory({ s, open, run, initial }: Input) {
     pick([]);
     edit(undefined);
     show(false);
+    window.scrollTo(0, 0);
+  }
+  function start(dir: string | null) {
+    lock(true);
+    run(async () => {
+      try {
+        view(await begin(dir));
+        window.scrollTo(0, 0);
+      } finally {
+        lock(false);
+      }
+    });
+  }
+  function chooseFor(item: NodeItem) {
+    find("");
+    choose(item);
+  }
+  function drop(dest: string | null) {
+    return drag && !valid(drag.item, dest)
+      ? {}
+      : { "data-drop": dest || "", "data-label": t.path(dest) };
   }
   if (active)
     return (
@@ -59,57 +174,78 @@ export default function Inventory({ s, open, run, initial }: Input) {
       (p) =>
         (filter === "low"
           ? p.current_qty < p.min_qty
-          : filter === "direct"
-            ? (p.folder_id ?? null) === root
-            : true) &&
+          : (p.folder_id ?? null) === root) &&
         match(
           [
             p.name,
             p.category,
             p.notes,
-            t.path(p.folder_id),
             s.suppliers.find((v) => v.id === p.preferred_supplier_id)?.name,
           ].join(" "),
         ),
     )
     .sort((a, b) => a.name.localeCompare(b.name, "he", { numeric: true }));
-  const options = (exclude?: string) => (
-    <>
-      <option value="">כל המלאי</option>
-      {t.options
-        .filter((f) => !exclude || !t.inside(exclude, f.id))
-        .map((f) => (
-          <option key={f.id} value={f.id}>
-            {t.path(f.id)}
-          </option>
-        ))}
-    </>
+  const dirs = filter === "low" ? [] : children.filter((f) => match(f.name));
+  const m = menu?.item;
+  const ancestors = [{ id: "", name: "כל המלאי" }, ...chain];
+  const destinations = [{ id: "", name: "כל המלאי" }, ...t.options];
+  const up = (item: NodeItem) => t.nodes.get(source(item)!)?.parent_id ?? null;
+  const heading = (name: string, close: () => void) => (
+    <header>
+      <h2>{name}</h2>
+      <button aria-label="סגירה" onClick={close}>
+        <X />
+      </button>
+    </header>
+  );
+  const dots = (item: NodeItem) => (
+    <button
+      className="dots"
+      data-action=""
+      aria-label={"פעולות עבור " + item.name}
+      onClick={(e) => showMenu(item, e)}
+    >
+      <Ellipsis />
+    </button>
   );
   return (
-    <div className="inventory">
-      <div className="invbar">
-        <button
-          className="primary"
-          onClick={() => open({ kind: "מוצר", source: root || undefined })}
-        >
-          <Plus />
-          מוצר חדש
-        </button>
-        <button onClick={() => edit(null)}>
-          <FolderPlus />
-          תיקייה חדשה
-        </button>
-        <button onClick={() => show(!history)}>
-          <History />
-          ספירות ({counts.filter((c) => c.status === "open").length} פתוחות)
-        </button>
-      </div>
+    <div className="inventory explorer">
+      <section className="exploreHead">
+        <div className="invbar">
+          <button
+            className="primary"
+            disabled={busy || !all.length}
+            onClick={() => start(root)}
+          >
+            <ClipboardCheck />
+            בדוק תיקייה זאת
+          </button>
+          <button
+            onClick={() => open({ kind: "מוצר", source: root || undefined })}
+          >
+            <Plus />
+            מוצר חדש
+          </button>
+          <button onClick={() => edit(null)}>
+            <FolderPlus />
+            תיקייה חדשה
+          </button>
+          <button onClick={() => show(!history)}>
+            <History />
+            ספירות{" "}
+            {counts.some((c) => c.status === "open") && (
+              <em>{counts.filter((c) => c.status === "open").length}</em>
+            )}
+          </button>
+        </div>
+        <small>
+          {all.length === 1 ? "מוצר אחד לבדיקה" : all.length + " מוצרים לבדיקה"}{" "}
+          · כולל תיקיות משנה
+        </small>
+      </section>
       {history && (
         <article>
-          <header>
-            <h2>ספירות מלאי</h2>
-            <button onClick={() => show(false)}>סגירה</button>
-          </header>
+          {heading("ספירות מלאי", () => show(false))}
           {!counts.length && <small>עדיין אין ספירות</small>}
           {counts.map((c) => {
             const lines = s.stock_lines.filter((l) => l.count_id === c.id);
@@ -129,49 +265,196 @@ export default function Inventory({ s, open, run, initial }: Input) {
           })}
         </article>
       )}
-      <article>
+      <div className="pathline">
+        {root && (
+          <button
+            className="up"
+            aria-label="תיקייה אחת למעלה"
+            {...drop(parent)}
+            onClick={() => navigate(parent)}
+          >
+            <ArrowUp />
+          </button>
+        )}
         <div className="crumbs">
-          <button onClick={() => navigate(null)}>כל המלאי</button>
-          {t.chain(root).map((f) => (
+          {ancestors.map((f, i) => (
             <span key={f.id}>
-              {" "}
-              / <button onClick={() => navigate(f.id)}>{f.name}</button>
+              {i > 0 && <ChevronLeft />}
+              <button
+                {...drop(f.id || null)}
+                onClick={() => navigate(f.id || null)}
+              >
+                {i === 0 && <Home />}
+                {f.name}
+              </button>
             </span>
           ))}
-          {root && (
-            <>
-              <button
-                aria-label="עריכת תיקייה"
-                onClick={() => edit(t.nodes.get(root))}
+        </div>
+        {root && dots(t.nodes.get(root)!)}
+      </div>
+      <div className="toolbar">
+        <label>
+          <Search />
+          <input
+            type="search"
+            placeholder="חיפוש בתיקייה זו…"
+            value={q}
+            onChange={(e) => search(e.target.value)}
+          />
+        </label>
+        <select
+          aria-label="סינון"
+          value={filter}
+          onChange={(e) => {
+            by(e.target.value);
+            pick([]);
+          }}
+        >
+          <option value="">בתיקייה זו</option>
+          <option value="low">מלאי נמוך בכל העומק</option>
+        </select>
+      </div>
+      {dirs.length > 0 && (
+        <>
+          <h2>
+            תיקיות <small>{dirs.length}</small>
+          </h2>
+          <div className="foldergrid">
+            {dirs.map((f, i) => (
+              <div
+                className={"dir hue" + (i % 4)}
+                key={f.id}
+                {...events(f)}
+                {...drop(f.id)}
               >
-                <Pencil />
-              </button>
-              <button
-                aria-label="מחיקת תיקייה ריקה"
-                onClick={() =>
-                  open({ kind: "מחיקה", key: "inventory_folders", uid: root })
-                }
-              >
-                <Trash2 />
-              </button>
-            </>
+                <button className="enterdir" onClick={() => navigate(f.id)}>
+                  <Folder fill="currentColor" />
+                  <span>
+                    {f.name}
+                    <small>
+                      {t.scope(f.id).length === 1
+                        ? "מוצר אחד"
+                        : t.scope(f.id).length + " מוצרים"}
+                    </small>
+                  </span>
+                </button>
+                {dots(f)}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <header>
+        <h2>
+          מוצרים <small>{products.length}</small>
+        </h2>
+        {!!products.length && (
+          <label className="inline">
+            <input
+              type="checkbox"
+              checked={products.every((p) => selected.includes(p.id))}
+              onChange={(e) =>
+                pick(e.target.checked ? products.map((p) => p.id) : [])
+              }
+            />
+            בחירת הכול
+          </label>
+        )}
+      </header>
+      {!!chosen.length && (
+        <div className="selection">
+          <span>{chosen.length} נבחרו</span>
+          <button onClick={() => chooseFor(chosen[0])}>
+            <FolderInput />
+            העברה לתיקייה
+          </button>
+          <button onClick={() => pick([])} aria-label="ניקוי בחירה">
+            <X />
+          </button>
+        </div>
+      )}
+      {!products.length && !dirs.length && (
+        <div className="empty">
+          <Boxes />
+          <h2>{q || filter ? "לא נמצאו תוצאות" : "התיקייה ריקה"}</h2>
+          {!q && !filter && (
+            <small>הוסיפו מוצר או תיקייה באמצעות הכפתורים למעלה</small>
           )}
         </div>
-        {editing !== undefined && (
+      )}
+      {products.length > 0 && (
+        <article className="filelist">
+          {products.map((p) => (
+            <div
+              className={
+                "productrow " + (selected.includes(p.id) ? "picked" : "")
+              }
+              key={p.id}
+              {...events(p)}
+            >
+              <input
+                type="checkbox"
+                aria-label={"בחירת " + p.name}
+                checked={selected.includes(p.id)}
+                onChange={(e) =>
+                  pick(
+                    e.target.checked
+                      ? [...selected, p.id]
+                      : selected.filter((id) => id !== p.id),
+                  )
+                }
+              />
+              <button className="filename" onClick={(e) => showMenu(p, e)}>
+                <span className="pkg">
+                  <Package />
+                </span>
+                <span>
+                  <b>{p.name}</b>
+                  <small>
+                    {filter ? t.path(p.folder_id) : p.category} · מינימום{" "}
+                    {p.min_qty}
+                  </small>
+                </span>
+              </button>
+              <button
+                data-action=""
+                className={
+                  "qty " + (p.current_qty < p.min_qty ? "shortage" : "")
+                }
+                onClick={() => open({ kind: "עדכון מלאי", uid: p.id })}
+              >
+                <strong>{p.current_qty}</strong> {p.unit}
+              </button>
+              {dots(p)}
+            </div>
+          ))}
+        </article>
+      )}
+      <small className="tip">
+        גררו לתיקייה או לשם בנתיב למעלה. במגע, לחצו ארוכות והזיזו להעברה או
+        שחררו לתפריט.
+      </small>
+      {editing !== undefined && (
+        <Popup close={() => edit(undefined)}>
+          {heading(editing ? "עריכת תיקייה" : "תיקייה חדשה", () =>
+            edit(undefined),
+          )}
           <form
-            className="folderform"
-            key={editing?.id || "new"}
             onSubmit={(e) => {
               e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              run(async () => {
-                await folder(
-                  String(data.get("name")),
-                  String(data.get("parent")) || null,
-                  editing || undefined,
-                );
-                edit(undefined);
-              });
+              const d = new FormData(e.currentTarget);
+              const name = String(d.get("name"));
+              const dest = String(d.get("parent")) || null;
+              folder(name, dest, editing || undefined)
+                .then(() => {
+                  edit(undefined);
+                  say("התיקייה נשמרה");
+                  search("");
+                  by("");
+                })
+                .catch((e) => {
+                  report(e.message);
+                });
             }}
           >
             <label>
@@ -190,169 +473,172 @@ export default function Inventory({ s, open, run, initial }: Input) {
                 name="parent"
                 defaultValue={editing ? editing.parent_id || "" : root || ""}
               >
-                {options(editing?.id)}
+                {destinations
+                  .filter(
+                    (f) => !editing || !t.inside(editing.id, f.id || null),
+                  )
+                  .map((f) => (
+                    <option value={f.id} key={f.id}>
+                      {t.path(f.id || null)}
+                    </option>
+                  ))}
               </select>
             </label>
+            {folderError && <output role="alert">{folderError}</output>}
             <button className="primary">שמירת תיקייה</button>
-            <button type="button" onClick={() => edit(undefined)}>
-              ביטול
-            </button>
           </form>
-        )}
-        <div className="foldergrid">
-          {children.map((f) => (
-            <button key={f.id} onClick={() => navigate(f.id)}>
-              <FolderClosed />
-              {f.name}
-              <em>{t.scope(f.id).length}</em>
-            </button>
-          ))}
-        </div>
-        <div className="scope">
-          <div>
-            <b>{all.length} מוצרים לספירה</b>
-            <small>כולל כל תיקיות המשנה, ללא סינון</small>
-          </div>
-          <button
-            disabled={busy || !all.length}
-            className="primary"
-            onClick={() => {
-              lock(true);
-              run(async () => {
-                try {
-                  view(await begin(root));
-                  window.scrollTo(0, 0);
-                } finally {
-                  lock(false);
-                }
-              });
-            }}
-          >
-            <ClipboardList />
-            התחלת ספירה
-          </button>
-        </div>
-      </article>
-      <div className="toolbar">
-        <label>
-          <Search />
-          <input
-            value={q}
-            placeholder="חיפוש מוצר, ספק או תיקייה…"
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
-        <select
-          aria-label="סינון"
-          value={filter}
-          onChange={(e) => by(e.target.value)}
-        >
-          <option value="">כולל תיקיות משנה</option>
-          <option value="direct">רק בתיקייה זו</option>
-          <option value="low">מלאי נמוך</option>
-        </select>
-      </div>
-      <header>
-        <label className="inline">
-          <input
-            type="checkbox"
-            checked={
-              !!products.length &&
-              products.every((p) => selected.includes(p.id))
-            }
-            onChange={(e) =>
-              pick(e.target.checked ? products.map((p) => p.id) : [])
-            }
-          />
-          בחירת כל המוצגים ({products.length})
-        </label>
-        {!!chosen.length && (
-          <button onClick={() => pick([])}>ניקוי בחירה</button>
-        )}
-      </header>
-      {!!chosen.length && (
-        <form
-          className="folderform"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const dest =
-              String(new FormData(e.currentTarget).get("target")) || null;
-            run(async () => {
-              await moveProducts(chosen, dest);
-              pick([]);
-            });
-          }}
-        >
-          <label>
-            יעד להעברה
-            <select name="target" defaultValue={root || ""}>
-              {options()}
-            </select>
-          </label>
-          <button className="primary">העברת {chosen.length} מוצרים</button>
-        </form>
+        </Popup>
       )}
-      {!products.length && <div className="empty">אין מוצרים להצגה</div>}
-      {products.map((p) => (
-        <article className="productrow" key={p.id}>
-          <label className="inline">
-            <input
-              type="checkbox"
-              aria-label={"בחירת " + p.name}
-              checked={selected.includes(p.id)}
-              onChange={(e) =>
-                pick(
-                  e.target.checked
-                    ? [...selected, p.id]
-                    : selected.filter((id) => id !== p.id),
-                )
-              }
-            />
-          </label>
-          <div>
-            <h2>{p.name}</h2>
+      {moving && (
+        <Popup close={() => choose(undefined)}>
+          {heading(
+            "העברה של " +
+              (group(moving).length > 1
+                ? group(moving).length + " מוצרים"
+                : moving.name),
+            () => choose(undefined),
+          )}
+          <input
+            type="search"
+            placeholder="חיפוש יעד…"
+            value={destQuery}
+            onChange={(e) => find(e.target.value)}
+          />
+          {destinations
+            .filter(
+              (f) =>
+                valid(moving, f.id || null) &&
+                t.path(f.id || null).includes(destQuery.trim()),
+            )
+            .map((f) => (
+              <button
+                className="dest"
+                key={f.id}
+                onClick={() => move(moving, f.id || null)}
+              >
+                <FolderInput />
+                {t.path(f.id || null)}
+              </button>
+            ))}
+          {!destinations.some(
+            (f) =>
+              valid(moving, f.id || null) &&
+              t.path(f.id || null).includes(destQuery.trim()),
+          ) && <p>אין תיקיית יעד מתאימה</p>}
+        </Popup>
+      )}
+      {m && menu && (
+        <Popup close={() => context(undefined)} x={menu.x} y={menu.y}>
+          {heading(m.name, () => context(undefined))}
+          {"current_qty" in m && (
             <small>
-              {t.path(p.folder_id)} · {p.category}
+              {m.current_qty} {m.unit} ·{" "}
+              {s.suppliers.find((v) => v.id === m.preferred_supplier_id)
+                ?.name || "ללא ספק"}{" "}
+              {m.last_unit_price != null && " · ₪" + m.last_unit_price}{" "}
+              {m.notes}
             </small>
-          </div>
-          <div>
-            <strong>{p.current_qty}</strong> {p.unit}
-            <small className={p.current_qty < p.min_qty ? "shortage" : ""}>
-              מינימום {p.min_qty}
-            </small>
-          </div>
-          <div className="tools">
-            <button
-              aria-label="עריכה"
-              onClick={() => open({ kind: "מוצר", uid: p.id })}
-            >
-              <Pencil />
+          )}
+          <div className="menuitems" onClick={() => context(undefined)}>
+            {"current_qty" in m ? (
+              <>
+                <button onClick={() => open({ kind: "עדכון מלאי", uid: m.id })}>
+                  <SlidersHorizontal />
+                  עדכון מלאי
+                </button>
+                <button onClick={() => open({ kind: "הזמנה", uid: m.id })}>
+                  <ShoppingBag />
+                  הזמנה
+                </button>
+                <button onClick={() => open({ kind: "רישום פחת", uid: m.id })}>
+                  <PackageMinus />
+                  רישום פחת
+                </button>
+                <button onClick={() => open({ kind: "מוצר", uid: m.id })}>
+                  <Pencil />
+                  עריכת מוצר
+                </button>
+              </>
+            ) : (
+              <>
+                <button onClick={() => navigate(m.id)}>
+                  <Folder />
+                  פתיחת תיקייה
+                </button>
+                <button onClick={() => edit(m)}>
+                  <Pencil />
+                  עריכת תיקייה
+                </button>
+                <button
+                  disabled={!t.scope(m.id).length}
+                  onClick={() => start(m.id)}
+                >
+                  <ClipboardCheck />
+                  בדוק תיקייה זאת
+                </button>
+              </>
+            )}
+            <button onClick={() => chooseFor(m)}>
+              <FolderInput />
+              העברה לתיקייה
+              {group(m).length > 1 ? " (" + group(m).length + ")" : ""}
             </button>
+            {source(m) && (
+              <button onClick={() => move(m, up(m))}>
+                <ArrowUp />
+                העברה רמה אחת למעלה
+              </button>
+            )}
             <button
-              aria-label="מחיקה"
+              className="danger"
               onClick={() =>
-                open({ kind: "מחיקה", key: "products", uid: p.id })
+                open({
+                  kind: "מחיקה",
+                  key: "parent_id" in m ? "inventory_folders" : "products",
+                  uid: m.id,
+                })
               }
             >
               <Trash2 />
+              מחיקה
             </button>
           </div>
-          <div className="actions">
-            {(["עדכון מלאי", "רישום פחת", "הזמנה"] as const).map((kind) => (
-              <button key={kind} onClick={() => open({ kind, uid: p.id })}>
-                {kind}
-              </button>
-            ))}
+        </Popup>
+      )}
+      {drag && (
+        <>
+          <div
+            className="ghost"
+            style={{
+              left: Math.min(innerWidth - 205, Math.max(6, drag.x - 96)),
+              top: drag.y < 115 ? drag.y + 34 : drag.y - 94,
+            }}
+          >
+            {group(drag.item).length > 1
+              ? group(drag.item).length + " מוצרים"
+              : drag.item.name}
+            <small>{drag.over || "גררו אל תיקייה"}</small>
           </div>
-          <details>
-            <summary>פרטים</summary>
-            {s.suppliers.find((v) => v.id === p.preferred_supplier_id)?.name ||
-              "ללא ספק"}{" "}
-            · {p.last_unit_price == null ? "ללא מחיר" : "₪" + p.last_unit_price}{" "}
-            {p.notes}
-          </details>
-        </article>
-      ))}
+          {root && (
+            <div className="lift">
+              {ancestors
+                .slice(0, -1)
+                .reverse()
+                .map((f) => (
+                  <span key={f.id} {...drop(f.id || null)}>
+                    <ArrowUp />
+                    {f.name}
+                  </span>
+                ))}
+            </div>
+          )}
+        </>
+      )}
+      {hint && (
+        <div role="status" className="toast">
+          {hint}
+        </div>
+      )}
     </div>
   );
 }

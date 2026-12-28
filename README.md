@@ -11,7 +11,7 @@
 ביומן בחרו פעולה ולחצו על שחזור. אם יש שינוי מאוחר תלוי, בטלו אותו קודם. ביטול קליטה מחזיר גם את המלאי, המחיר, שורות ההזמנה והדירוג. ביטול יתרת הזמנה חלקית משאיר את מה שכבר נקלט. המרה להזמנה מסירה את הפריט מרשימת הקניות. המרה לקטלוג מקשרת אותו ומשאירה אותו ברשימה.
 
 ## Developer handoff
-Read AGENTS.md, SPEC.md and PROJECT_STATE.md. Use npm ci, npm run dev, npm test, node tests/sql.mjs, npx tsc --noEmit and npm run build. Run node tests/browser.mjs with Chrome installed. Screenshots go to ../../work relative to the repository. The tests use disposable databases. To regenerate database types after reviewing a schema change run node generate.mjs then npx prettier --write src/types/database.ts. Checklist JSON uses string arrays for templates and immutable labels with done flags for runs. Audit JSON stores per-table changed rows in matching before/after arrays.
+Read AGENTS.md, SPEC.md and PROJECT_STATE.md. Use npm ci, npm run dev, npm test, node tests/sql.mjs, npx tsc --noEmit and npm run build. Run node tests/browser.mjs and node tests/explorer.mjs with Chrome installed. Screenshots go to ../../work relative to the repository. The tests use disposable databases. To regenerate database types after reviewing a schema change run node generate.mjs then npx prettier --write src/types/database.ts. Checklist JSON uses string arrays for templates and immutable labels with done flags for runs. Audit JSON stores per-table changed rows in matching before/after arrays.
 
 ### Deployment
 Enable GitHub Pages with GitHub Actions as source and manually dispatch the Pages workflow. Only dist is uploaded. The site uses relative assets and a scoped service worker. Open once online over HTTPS or localhost before offline use. Development mode does not register a service worker.
@@ -23,9 +23,11 @@ Use a dedicated project. In a single SQL transaction apply supabase/schema.sql f
 
 ## ניהול תיקיות וספירה תקופתית
 
-במסך מלאי לחצו על ״תיקייה חדשה״. פתחו תיקייה כדי ליצור בתוכה עוד תיקיות או מוצרים. לחצו על שם תיקיית אב בנתיב כדי לחזור אליה. סמל העיפרון ליד הנתיב מאפשר שינוי שם או העברה. מחיקה מותרת רק בתיקייה ריקה. מוצרים שהיו קיימים לפני העדכון נשארים ברמה הראשית. אפשר לסמן כמה מוצרים, לבחור יעד ולהעביר יחד.
+במסך מלאי לחצו על ״תיקייה חדשה״. פתחו תיקייה כדי ליצור בתוכה עוד תיקיות או מוצרים. לחצו על שם תיקיית אב בנתיב כדי לחזור אליה. סמל העיפרון ליד הנתיב מאפשר שינוי שם או העברה. מחיקה מותרת רק בתיקייה ריקה. מוצרים שהיו קיימים לפני העדכון נשארים ברמה הראשית. אפשר לסמן כמה מוצרים, לבחור יעד ולהעביר יחד. גלישה רגילה מציגה רק מוצרים ותיקיות ברמה הנוכחית. המסנן ״מלאי נמוך בכל העומק״ מציג חריגים גם מתיקיות פנימיות.
 
-פתחו את התיקייה ולחצו על ״התחלת ספירה״. הספירה כוללת את כל צאצאי התיקייה בלי תלות בחיפוש ובסינון. לספירה של כל הישיבה התחילו מ״כל המלאי״. כל לחיצה על ״תואם״ או אישור כמות בסימן ✓ נשמרת במכשיר. כמות שהוקלדה ולא אושרה עדיין לא נשמרה. סינון ״טרם נספרו״ משאיר על המסך רק את העבודה שנותרה.
+במחשב אפשר לגרור מוצר או תיקייה ליעד או לשם בנתיב. בטלפון לחצו כחצי שנייה והזיזו כדי לגרור. שחרור ללא תנועה, לחיצה ימנית או כפתור שלוש הנקודות פותחים פעולות. אפשר להעביר רמה אחת למעלה או לחפש כל יעד דרך ״העברה לתיקייה״. לחיצה על הכמות פותחת עדכון מהיר. פעולת העברה ניתנת לביטול דרך היומן.
+
+פתחו את התיקייה ולחצו על ״בדוק תיקייה זאת״. הספירה כוללת את כל צאצאי התיקייה בלי תלות בחיפוש ובסינון. לספירה של כל הישיבה התחילו מ״כל המלאי״. כל לחיצה על ״תואם״ או אישור כמות בסימן ✓ נשמרת במכשיר. כמות שהוקלדה ולא אושרה עדיין לא נשמרה. סינון ״טרם נספרו״ משאיר על המסך רק את העבודה שנותרה.
 
 דרך ״ספירות״ אפשר להמשיך ספירה קיימת או לעיין בדוח היסטורי. בסיום בחרו בשמירת דוח בלבד או באישור תיקון המלאי. אם הכמות או היחידה השתנו מאז תחילת הספירה, שמרו את הדוח ופתחו ספירה חדשה. כדי לתקן ספירה סגורה יש לבטל קודם את הסיום ביומן הפעולות.
 

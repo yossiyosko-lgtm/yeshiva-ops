@@ -31,7 +31,7 @@ function Row({ line: l, editing }: { line: Line; editing: boolean }) {
       <div>
         <b>{l.name}</b>
         <small>
-          {l.path} · צפוי {l.expected} {l.unit}
+          צפוי {l.expected} {l.unit}
         </small>
       </div>
       {editing && l.actual === null && (
@@ -112,11 +112,7 @@ export default function Count({
     [confirm, ask] = useState<"applied" | "recorded" | "cancelled">();
   const lines = s.stock_lines
     .filter((l) => l.count_id === count.id)
-    .sort(
-      (a, b) =>
-        a.path.localeCompare(b.path, "he") ||
-        a.name.localeCompare(b.name, "he", { numeric: true }),
-    );
+    .sort((a, b) => a.name.localeCompare(b.name, "he", { numeric: true }));
   const remaining = lines.filter((l) => l.actual === null).length,
     different = (l: Line) => l.actual !== null && l.actual !== l.expected,
     gaps = lines.filter(different).length;

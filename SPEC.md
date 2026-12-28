@@ -197,3 +197,4 @@ group by s.id, s.name;
 
 ```
 Inventory extension: nested folders with stable IDs, sibling uniqueness, no cycles, optional product folder, bulk assignment, recursive count snapshots independent of search filters, per-line confirmation including zero, progress and history, report-only or atomic reconciliation, stale quantity and unit protection, audit and undo. SQL additions in supabase/inventory.sql.
+File browser UX: browse direct children by default. Explicit low-stock report and flat recursive counts include descendants. Drag products or folders to visible folders, ancestor breadcrumbs or ancestor tray. Context menu via right click, stationary long press or ellipsis. Short touch movement scrolls. Keyboard-accessible move dialog supports path search and parent shortcut. Heebo is bundled offline. Respect reduced motion preferences.

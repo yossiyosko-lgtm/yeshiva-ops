@@ -101,7 +101,8 @@ try {
   await page.fill("[name=category]", "בדיקה");
   await page.fill("[name=qty]", "75");
   await click("שמירה");
-  await page.getByRole("heading", { name: "מוצר ניסיון" }).waitFor();
+  await page.getByText("מוצר ניסיון", { exact: true }).waitFor();
+  await page.locator(".productrow").first().click({ button: "right" });
   await click("הזמנה");
   await page.locator("[name=supplier]").selectOption({ index: 1 });
   await click("פריט נוסף");
@@ -130,21 +131,18 @@ try {
   }
   await click("כל המלאי");
   await page.locator(".productrow input").first().check();
-  await page.locator("[name=target]").selectOption({ label: "מטבח / מדף" });
-  await click("העברת 1 מוצרים");
-  await page
-    .locator(".productrow small")
-    .filter({ hasText: "מטבח / מדף" })
-    .first()
-    .waitFor();
+  await click("העברה לתיקייה");
+  await click("מטבח / מדף");
+  await page.locator(".productrow").waitFor({ state: "hidden" });
   await page.locator(".foldergrid button").filter({ hasText: "מטבח" }).click();
-  await click("התחלת ספירה");
+  assert.equal(await page.locator(".productrow").count(), 0);
+  await click("בדוק תיקייה זאת");
   await page.locator(".countrow input").fill("72");
   await page.locator(".countrow .primary").click();
   await page.getByText(/נספרו 72/).waitFor();
   await page.reload();
   await click("מלאי");
-  await click("ספירות (1 פתוחות)");
+  await page.locator(".invbar button").filter({ hasText: "ספירות" }).click();
   await page.locator(".inventory .row").first().click();
   await page.getByText(/נספרו 72/).waitFor();
   assert.ok(
@@ -157,6 +155,14 @@ try {
   await click("אישור");
   await page.getByText("המלאי עודכן", { exact: true }).waitFor();
   await click("חזרה למלאי");
+  await page
+    .locator(".foldergrid .enterdir")
+    .filter({ hasText: "מטבח" })
+    .click();
+  await page
+    .locator(".foldergrid .enterdir")
+    .filter({ hasText: "מדף" })
+    .click();
   await page.locator(".productrow strong").filter({ hasText: "72" }).waitFor();
   await click("עוד");
   await click("מעבר להדגמה");
