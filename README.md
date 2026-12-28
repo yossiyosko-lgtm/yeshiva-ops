@@ -42,3 +42,4 @@ For Supabase installations apply supabase/inventory.sql after schema.sql and syn
 בטופס מוצר הזינו כמויות לקרטון מופרדות בפסיקים כגון 6, 12, 24. כפתור ״קרטונים״ מוצג ליד שדה הכמות בהזמנות, בקליטה, בעדכון מלאי, בפחת ובספירה. הזינו מספר קרטונים לכל גודל וגם יחידות בודדות ולחצו על ״הצבת הכמות״. התוצאה מחליפה את הכמות בטופס ורק אישור הפעולה שומר את השינוי. הגודל האחרון בשימוש מופיע ראשון באותו דפדפן.
 
 Optional Supabase migration after inventory.sql is supabase/notes.sql. Local migration is automatic. Additional Chrome tests are node tests/quick.mjs and node tests/receiving.mjs.
+כפתור ״קרטונים״ מופיע גם כשאין גודל מוגדר. הקלידו יחידות בקרטון ולחצו על ״שמירת גודל״ כדי לשמור אותו במוצר. בפריט חד־פעמי הגודל מיועד לחישוב הנוכחי בלבד. בשדות הכמות והמחיר אפשר להקליד שבר עשרוני עם נקודה או פסיק. גלילה וחיצי המקלדת אינם משנים את המספר.

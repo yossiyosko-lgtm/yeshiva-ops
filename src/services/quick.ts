@@ -1,4 +1,4 @@
-import { check } from "../db/localDb";
+import { check, change, now } from "../db/localDb";
 import { amount } from "./ops";
 import type { Tables } from "../types/database";
 export function sizes(raw: string) {
@@ -57,4 +57,28 @@ export function suggest(raw: string, products: Tables["products"][]) {
     name: qty?.[2] || cleaned || text,
     qty: qty?.[1] || "1",
   };
+}
+
+export function decimal(text: string) {
+  check(
+    /^[0-9]+([.,][0-9]{1,3})?$/.test(text),
+    "יש להזין מספר תקין עד שלוש ספרות אחרי הנקודה",
+  );
+  return amount(Number(text.replace(",", ".")));
+}
+export async function addCartonSize(product: Tables["products"], size: number) {
+  check(Number.isInteger(amount(size, true)), "גודל קרטון חייב להיות מספר שלם");
+  await change(
+    "products",
+    product.id,
+    "הוספת גודל קרטון",
+    (s) => {
+      const p = s.products.find((x) => x.id === product.id);
+      check(p && p.unit === product.unit, "פרטי המוצר השתנו. יש לפתוח מחדש");
+      check(!p.carton_sizes?.includes(size), "גודל זה כבר קיים");
+      p.carton_sizes = [...(p.carton_sizes || []), size];
+      p.updated_at = now();
+    },
+    product.name + " · " + size,
+  );
 }

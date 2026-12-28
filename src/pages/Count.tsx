@@ -1,3 +1,4 @@
+import { AmountInput } from "../components/AmountInput";
 import { Cartons } from "../components/Cartons";
 import { useState } from "react";
 import { ArrowRight, Check, Search } from "lucide-react";
@@ -47,15 +48,15 @@ function Row({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void commit(Number(value));
+            void commit(Number(value.replace(",", ".")));
           }}
         >
-          <input
+          <AmountInput
             aria-label={"ספירה " + l.name}
             required
-            type="number"
+
             inputMode="decimal"
-            step="0.001"
+
             min="0"
             placeholder="בפועל"
             value={value}

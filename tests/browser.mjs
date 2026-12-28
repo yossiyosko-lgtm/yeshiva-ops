@@ -33,7 +33,7 @@ try {
   await click("מבט על");
   await click("קליטת סחורה");
   await page.locator("dialog select").first().selectOption({ index: 1 });
-  await page.locator("dialog input[type=number]").first().fill("2");
+  await page.locator("dialog input[inputmode=decimal]").first().fill("2");
   await click("אישור קליטה");
   await page.locator("dialog").waitFor({ state: "hidden" });
   await click("הזמנות");

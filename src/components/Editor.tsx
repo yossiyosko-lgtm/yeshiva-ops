@@ -1,4 +1,5 @@
-import { sizes } from "../services/quick";
+import { AmountInput } from "./AmountInput";
+import { sizes, decimal } from "../services/quick";
 import { Quantity } from "./Cartons";
 import { tree } from "../services/tree";
 import { useState, useEffect, useRef, type FormEvent } from "react";
@@ -79,6 +80,18 @@ function Field({
   optional?: boolean;
   min?: number;
 }) {
+  if (type === "number")
+    return (
+      <label>
+        {label}
+        <AmountInput
+          name={name}
+          defaultValue={value ?? ""}
+          required={!optional}
+          min={min}
+        />
+      </label>
+    );
   return (
     <label>
       {label}
@@ -179,7 +192,7 @@ export default function Editor({
     if (busy) return;
     const f = new FormData(e.currentTarget),
       str = (n: string) => String(f.get(n) ?? "").trim(),
-      num = (n: string) => amount(Number(str(n))),
+      num = (n: string) => decimal(str(n)),
       price = (n: string) => (str(n) ? num(n) : null);
     const required = (n: string) => {
       check(str(n), "יש למלא את שדות החובה");
@@ -256,7 +269,7 @@ export default function Editor({
           await save(
             "shopping_list",
             {
-              ...shopping(required("name"), str("qty"), notes),
+              ...shopping(required("name"), String(num("qty")), notes),
               ...(b && {
                 id: b.id,
                 status: b.status,
@@ -562,7 +575,7 @@ export default function Editor({
             )}
             <Quantity
               key={selected}
-              p={s.products.find((x) => x.id === selected)}
+              p={live.products.find((x) => x.id === selected)}
               name="qty"
               value={edit.draftQty}
               label="כמות"
@@ -608,7 +621,7 @@ export default function Editor({
                 <div className="pair">
                   <Quantity
                     key={l.p}
-                    p={s.products.find((x) => x.id === l.p)}
+                    p={live.products.find((x) => x.id === l.p)}
                     name={"q" + l.id}
                     type="number"
                     label="כמות"
@@ -678,7 +691,7 @@ export default function Editor({
                   .filter((i) => i.order_id === selected)
                   .map((i) => (
                     <Quantity
-                      p={s.products.find((x) => x.id === i.product_id)}
+                      p={live.products.find((x) => x.id === i.product_id)}
                       key={i.id}
                       name={i.id}
                       label={

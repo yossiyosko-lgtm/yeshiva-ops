@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { PackageOpen, X, Plus, Minus } from "lucide-react";
 import type { Tables } from "../types/database";
-import { calculate } from "../services/quick";
+import { AmountInput } from "./AmountInput";
+import { calculate, decimal, addCartonSize } from "../services/quick";
 type Product = Tables["products"];
 export function Cartons({
   p,
@@ -11,7 +12,7 @@ export function Cartons({
   apply: (qty: number) => void;
 }) {
   const [visible, show] = useState(false);
-  if (!p?.carton_sizes?.length) return null;
+
   return (
     <>
       <button type="button" className="boxcalc" onClick={() => show(true)}>
@@ -29,26 +30,48 @@ function Calculator({
   apply,
   close,
 }: {
-  product: Product;
+  product?: Product;
   apply: (n: number) => void;
   close: () => void;
 }) {
-  const key = "carton:" + product.id;
+  const key = product ? "carton:" + product.id : "";
+  const [added, append] = useState<number[]>([]),
+    [draft, write] = useState(""),
+    [problem, report] = useState(""),
+    [saving, wait] = useState(false);
+  async function add() {
+    if (saving) return;
+    try {
+      wait(true);
+      const size = decimal(draft);
+      if (!Number.isInteger(size) || size < 1)
+        throw Error("יש להזין מספר יחידות שלם וגדול מאפס");
+      if (options.includes(size)) throw Error("גודל זה כבר קיים");
+      if (product) await addCartonSize(product, size);
+      append((a) => [...a, size]);
+      write("");
+      report("");
+    } catch (e) {
+      report((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   const [first] = useState(() => Number(localStorage.getItem(key)));
-  const options = [...product.carton_sizes!].sort(
-    (a, b) => Number(b === first) - Number(a === first),
-  );
+  const options = [
+    ...new Set([...(product?.carton_sizes || []), ...added]),
+  ].sort((a, b) => Number(b === first) - Number(a === first));
   const [values, set] = useState<Record<string, string>>({}),
     [last, remember] = useState<number>(),
     [loose, extra] = useState("");
   const boxes = options.map((size) => ({
     size,
-    qty: Number(values[size] || 0),
+    qty: /^[0-9]+$/.test(values[size] || "0") ? Number(values[size] || 0) : NaN,
   }));
   let total = 0,
     error = "";
   try {
-    total = calculate(boxes, Number(loose));
+    total = calculate(boxes, decimal(loose || "0"));
   } catch (e) {
     error = (e as Error).message;
   }
@@ -76,8 +99,39 @@ function Calculator({
           <X />
         </button>
       </header>
-      <b>{product.name}</b>
+      <b>{product?.name || "חישוב לפי אריזה"}</b>
       <small>אפשר לשלב כמה גדלים באותה ספירה</small>
+      <div className="sizeEntry">
+        <label>
+          יחידות בקרטון
+          <AmountInput
+            integer
+            placeholder="לדוגמה 12"
+            value={draft}
+            onChange={(e) => {
+              write(e.target.value);
+              report("");
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void add();
+              }
+            }}
+          />
+        </label>
+        <button type="button" disabled={saving || !draft} onClick={add}>
+          {product ? "שמירת גודל" : "הוספת גודל"}
+        </button>
+      </div>
+      {problem && <p role="alert">{problem}</p>}
+      {!options.length && (
+        <small>
+          {product
+            ? "הוסיפו גודל ראשון כאן. הוא יישמר בכרטיס המוצר."
+            : "הגודל ישמש לחישוב הנוכחי בלבד."}
+        </small>
+      )}
       {options.map((size) => (
         <div className="boxline" key={size}>
           <span>
@@ -92,12 +146,12 @@ function Calculator({
           >
             <Minus />
           </button>
-          <input
+          <AmountInput
             aria-label={"קרטונים של " + size}
-            inputMode="numeric"
-            type="number"
+            integer
+
             min="0"
-            step="1"
+
             placeholder="0"
             value={values[size] || ""}
             onChange={(e) => change(size, e.target.value)}
@@ -113,10 +167,9 @@ function Calculator({
       ))}
       <label>
         יחידות בודדות
-        <input
-          type="number"
+        <AmountInput
           min="0"
-          step="0.001"
+
           placeholder="0"
           inputMode="decimal"
           value={loose}
@@ -127,19 +180,24 @@ function Calculator({
         <p role="alert">{error}</p>
       ) : (
         <p>
-          סה״כ <strong>{total}</strong> {product.unit}
+          סה״כ <strong>{total}</strong> {product?.unit || "יחידות"}
         </p>
       )}
       <button
         type="button"
         className="primary"
-        disabled={!!error || (!Object.keys(values).length && !loose)}
+        disabled={
+          saving ||
+          !!draft ||
+          !!error ||
+          (!Object.values(values).some(Boolean) && !loose)
+        }
         onClick={() => {
           const recent =
             last && Number(values[last]) > 0
               ? last
               : boxes.find((b) => b.qty > 0)?.size;
-          if (recent) localStorage.setItem(key, String(recent));
+          if (recent && key) localStorage.setItem(key, String(recent));
           apply(total);
           close();
         }}
@@ -168,13 +226,13 @@ export function Quantity({
     <div>
       <label>
         {label}
-        <input
+        <AmountInput
           name={name}
           required
-          type="number"
+
           inputMode="decimal"
           min={min}
-          step="0.001"
+
           value={v}
           onChange={(e) => set(e.target.value)}
         />
