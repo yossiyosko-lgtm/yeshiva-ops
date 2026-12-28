@@ -14,6 +14,9 @@ import { summary, scores, convert, start, toggle } from "../services/ops";
 import { type Props, adds } from "./App";
 import { dateLabel } from "./Home";
 const entities: Record<string, string> = {
+  inventory_movements: "תנועות מלאי",
+  order_items: "פריטי הזמנה",
+  supplier_reviews: "דירוגים",
   inventory_folders: "תיקיות",
   stock_counts: "ספירות מלאי",
   stock_lines: "ספירת פריט",
@@ -406,6 +409,40 @@ export default function Lists({
                   </small>
                   <a href={"tel:" + v.phone}>{v.phone}</a>{" "}
                   <a href={"mailto:" + v.email}>{v.email}</a>
+                  <div className="supplierinfo">
+                    <div>
+                      <span>
+                        סוכן · {v.agent_name || "לא הוגדר"}{" "}
+                        {v.agent_phone && (
+                          <a dir="ltr" href={"tel:" + v.agent_phone}>
+                            {v.agent_phone}
+                          </a>
+                        )}
+                      </span>
+                      <button
+                        onClick={() => open({ kind: "עריכת סוכן", uid: v.id })}
+                      >
+                        <Pencil />
+                        עריכת סוכן
+                      </button>
+                    </div>
+                    <div>
+                      <span>
+                        מינימום הזמנה ·{" "}
+                        {v.minimum_order == null
+                          ? "לא הוגדר"
+                          : v.minimum_order.toLocaleString("he-IL") + " ₪"}
+                      </span>
+                      <button
+                        onClick={() =>
+                          open({ kind: "מינימום הזמנה", uid: v.id })
+                        }
+                      >
+                        <Pencil />
+                        עריכת מינימום
+                      </button>
+                    </div>
+                  </div>
                   <p>{v.notes}</p>
                   {r.total_reviews ? (
                     <>
@@ -431,60 +468,194 @@ export default function Lists({
         </Cards>
       )}
       {page === 7 && (
-        <Cards>
-          {s.audit_logs
-            .filter(
-              (l) =>
-                (!filter || l.entity_type === filter) &&
-                (!action || l.action === action) &&
-                match(l.action, l.reason, l.actor, l.entity_id),
-            )
-            .map((l) => (
-              <article key={l.id}>
-                <header>
-                  <h2>
-                    {l.action} · {entities[l.entity_type]}
-                  </h2>
-                  {l.action !== "אתחול" &&
-                    (s.audit_logs.some(
-                      (x) => x.action === "שחזור" && x.reason === l.id,
-                    ) ? (
-                      <em>בוטל</em>
-                    ) : (
-                      <button
-                        onClick={() => open({ kind: "שחזור", uid: l.id })}
-                      >
-                        <Undo2 />
-                        שחזור
-                      </button>
-                    ))}
-                </header>
-                <small>
-                  {new Date(l.created_at!).toLocaleString("he-IL")} ·{" "}
-                  {l.actor === "user" ? "משתמש" : l.actor}
-                </small>
-                <p>
-                  {l.action === "שחזור"
-                    ? "ביטול פעולה " + l.reason?.slice(0, 8)
-                    : l.reason}
-                </p>
-                <details>
-                  <summary>פרטי השינוי · {l.id.slice(0, 8)}</summary>
-                  <pre dir="ltr">
-                    {JSON.stringify(
-                      { לפני: l.old_data, אחרי: l.new_data },
-                      (_, v) =>
-                        typeof v === "string" && v.startsWith("data:image")
-                          ? "תמונה"
-                          : v,
-                      2,
-                    )}
-                  </pre>
-                </details>
-              </article>
-            ))}
-        </Cards>
+        <Journal
+          logs={s.audit_logs}
+          filter={filter}
+          action={action}
+          query={query}
+          open={open}
+          key={JSON.stringify([filter, action, query])}
+        />
       )}
     </>
+  );
+}
+type Log = Props["s"]["audit_logs"][number];
+type Snapshot = {
+  id: string;
+  key: string;
+  value: Record<string, unknown> | null;
+};
+function describe(log: Log) {
+  const after = (log.new_data || []) as Snapshot[],
+    before = (log.old_data || []) as Snapshot[];
+  const current = after.find((e) => e.id === log.entity_id) || after[0];
+  const row = current?.value ?? before.find((e) => e.id === current?.id)?.value;
+  const name = String(
+    row?.name ||
+      row?.title ||
+      row?.free_text_name ||
+      row?.description ||
+      row?.body ||
+      row?.text ||
+      "",
+  );
+  return name;
+}
+function Journal({
+  logs,
+  filter,
+  action,
+  query,
+  open,
+}: {
+  logs: Log[];
+  filter: string;
+  action: string;
+  query: string;
+  open: Props["open"];
+}) {
+  const [limit, more] = useState(50);
+  const index = new Map(logs.map((l) => [l.id, l]));
+  const undone = new Set(
+    logs.filter((l) => l.action === "שחזור").map((l) => l.reason),
+  );
+  const rows = logs
+    .map((l) => {
+      const target =
+        l.action === "שחזור" ? index.get(l.reason || "") : undefined;
+      const title = describe(l) || (target ? describe(target) : "");
+      const reason = l.action === "שחזור" ? target?.action : l.reason;
+      const subject = [title, reason !== title ? reason : ""]
+        .filter(Boolean)
+        .join(" · ");
+      return {
+        l,
+        subject,
+        day: new Date(l.created_at!).toLocaleDateString("he-IL", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
+      };
+    })
+    .filter(
+      ({ l, subject, day }) =>
+        (!filter || l.entity_type === filter) &&
+        (!action || l.action === action) &&
+        [day, subject, l.action, entities[l.entity_type], l.actor, l.entity_id]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+    );
+  return (
+    <section className="journal">
+      <small>
+        {rows.length
+          ? rows.length + " פעולות · החדשות תחילה"
+          : "אין פעולות מתאימות"}
+      </small>
+      {rows.slice(0, limit).map(({ l, subject, day }, i) => (
+        <div key={l.id}>
+          {day !== rows[i - 1]?.day && <h3>{day}</h3>}
+          <div className="logline">
+            <time>
+              {new Date(l.created_at!).toLocaleTimeString("he-IL", {
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false,
+              })}
+            </time>
+            <div>
+              <b>{l.action}</b>{" "}
+              <small>
+                {entities[l.entity_type] || "מערכת"} ·{" "}
+                {l.actor === "user" ? "משתמש" : l.actor}
+              </small>
+              {subject && <div className="subject">{subject}</div>}
+            </div>
+            {l.action !== "אתחול" &&
+              (undone.has(l.id) ? (
+                <em>בוטל</em>
+              ) : (
+                <button onClick={() => open({ kind: "שחזור", uid: l.id })}>
+                  <Undo2 />
+                  שחזור
+                </button>
+              ))}
+            <details>
+              <summary>פרטי השינוי</summary>
+              <Changes log={l} />
+            </details>
+          </div>
+        </div>
+      ))}
+      {rows.length > limit && (
+        <button onClick={() => more(limit + 50)}>
+          הצגת פעולות נוספות ({rows.length - limit})
+        </button>
+      )}
+    </section>
+  );
+}
+const labels: Record<string, string> = {
+  minimum_order: "מינימום הזמנה",
+  agent_name: "שם הסוכן",
+  agent_phone: "טלפון הסוכן",
+  body: "פתק",
+  name: "שם",
+  title: "כותרת",
+  actual: "נספרו",
+  expected: "צפוי",
+  current_qty: "כמות במלאי",
+  min_qty: "מינימום",
+  qty_delta: "שינוי בכמות",
+  unit: "יחידה",
+  notes: "הערות",
+  category: "קטגוריה",
+  phone: "טלפון",
+  email: "דוא״ל",
+  location: "מיקום",
+  price: "מחיר",
+  qty: "כמות",
+  description: "תיאור",
+  reason: "סיבה",
+  text: "תוכן",
+  ordered_qty: "הוזמן",
+  received_qty: "התקבל",
+  total_price: "מחיר כולל",
+  path: "תיקייה",
+};
+function Changes({ log }: { log: Log }) {
+  const before = (log.old_data || []) as Snapshot[];
+  return (
+    <ul>
+      {((log.new_data || []) as Snapshot[]).map(({ key, id, value }, i) => {
+        const old = before[i]?.value;
+        const row = value || old;
+        return (
+          <li key={key + id}>
+            <b>
+              {entities[key] || "רשומה"} ·{" "}
+              {String(row?.name || row?.title || "")}{" "}
+              {!old ? "נוסף" : !value ? "נמחק" : "עודכן"}
+            </b>
+            {Object.entries(labels).map(([k, label]) => {
+              const a = old?.[k],
+                b = value?.[k];
+              if (a === b || (!a && !b && a !== 0 && b !== 0)) return null;
+              return (
+                <div key={k}>
+                  {label} {old && <bdi>{String(a ?? "—")}</bdi>}{" "}
+                  {old && value && " ← "}{" "}
+                  {value && <bdi>{String(b ?? "—")}</bdi>}
+                </div>
+              );
+            })}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

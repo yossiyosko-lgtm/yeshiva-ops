@@ -66,7 +66,17 @@ export function change(
         if (k === "stock_lines" && w && "count_id" in w)
           check(
             before.stock_counts.some(
-              (c) => c.id === w.count_id && c.status === "open",
+              (c) =>
+                c.id === w.count_id &&
+                (c.status === "open" ||
+                  (key === "stock_lines" &&
+                    uid === entity &&
+                    s.stock_counts.some(
+                      (next) =>
+                        next.id === c.id &&
+                        next.status === c.status &&
+                        next.revision !== c.revision,
+                    ))),
             ),
             "יש לבטל תחילה את סיום הספירה",
           );

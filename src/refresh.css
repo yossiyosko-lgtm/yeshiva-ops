@@ -1546,3 +1546,167 @@ input[inputmode="numeric"] {
   min-height: 38px;
   padding: 6px;
 }
+.journal {
+  background: white;
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: 0 6px 30px #4939980a;
+}
+.journal h3 {
+  font-size: 14px;
+  color: #514398;
+  background: #f3f1ff;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 14px 0 0;
+}
+.logline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 6px;
+  border-bottom: 1px solid #eeeef6;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.logline time {
+  font-variant-numeric: tabular-nums;
+  color: #686587;
+}
+.logline small {
+  display: inline;
+  margin-inline-start: 6px;
+  font-size: 12px;
+}
+.logline details {
+  grid-column: 3;
+  grid-row: 1;
+  color: #5344ad;
+}
+.logline details[open] {
+  grid-column: 1/-1;
+  grid-row: 2;
+}
+.logline > button,
+.logline > em {
+  grid-column: 4;
+  grid-row: 1;
+}
+.logline summary {
+  cursor: pointer;
+}
+.logline ul {
+  background: #f9f8ff;
+  padding: 12px 28px;
+  border-radius: 12px;
+  max-height: 290px;
+  overflow: auto;
+  color: #353254;
+}
+.logline li + li {
+  margin-top: 7px;
+}
+.subject {
+  white-space: pre-wrap;
+  max-height: 5em;
+  overflow: auto;
+  color: #595476;
+}
+.supplierinfo {
+  background: #f7f6ff;
+  border-radius: 16px;
+  padding: 8px;
+}
+.supplierinfo > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+}
+.supplierinfo button,
+.logline button,
+.countrow .lineedit,
+.minlink {
+  padding: 7px 10px;
+  color: #5740b9;
+  background: #f0edff;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.supplierinfo svg,
+.logline svg,
+.lineedit svg {
+  width: 16px;
+}
+.counttabs {
+  display: flex;
+  gap: 6px;
+  margin-block: 10px;
+}
+.counttabs button {
+  flex: 1;
+  background: #f5f4fc;
+  padding: 8px 4px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.counttabs button[aria-pressed="true"],
+.minlink {
+  background: #5942c8;
+  color: white;
+}
+.counttabs b {
+  font-variant-numeric: tabular-nums;
+}
+.countrow .impact,
+.countrow [role="alert"] {
+  grid-column: 1/-1;
+  flex-basis: 100%;
+  color: #6245a5;
+}
+.countitems .countrow:has(.lineedit) {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.countitems .countrow:has(.lineedit) > div:last-child {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.countfilters label {
+  flex: 1;
+}
+@media (max-width: 650px) {
+  .journal {
+    padding: 10px;
+  }
+  .logline {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 12px 2px;
+  }
+  .logline details,
+  .logline details[open] {
+    grid-column: 2/-1;
+    grid-row: 2;
+    font-size: 13px;
+  }
+  .logline > button,
+  .logline > em {
+    grid-column: 3;
+  }
+  .logline small {
+    display: block;
+    margin: 0;
+  }
+  .countitems .countrow:has(.lineedit) > div:last-child {
+    flex-direction: column;
+    align-items: end;
+  }
+  .minlink {
+    white-space: normal;
+  }
+}

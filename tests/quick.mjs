@@ -20,6 +20,46 @@ try {
   p.setDefaultTimeout(6000);
   await p.goto(server.resolvedUrls.local[0]);
   await click("פתק מהיר");
+  const note = p.locator(".paper textarea");
+  await note.fill("לדבר עם תנובה על סכום המינימום");
+  await click("יצירת ספק · תנובה והגדרת מינימום הזמנה");
+  assert.equal(await p.inputValue("[name=name]"), "תנובה");
+  await click("שמירה");
+  await click("שמירת פתק");
+  await p.locator(".cards .minlink").first().click();
+  assert.equal(await p.locator("[name=agent_name]").count(), 0);
+  await p.fill("[name=minimum_order]", "420");
+  await click("שמירה");
+  await p.locator("dialog").waitFor({ state: "hidden" });
+  await p.setViewportSize({ width: 1360, height: 900 });
+  await click("ספקים וצוות");
+  const card = p.locator(".cards article:visible").filter({ hasText: "תנובה" });
+  await card.getByText("עריכת סוכן").click();
+  assert.equal(await p.locator("[name=minimum_order]").count(), 0);
+  await p.fill("[name=agent_name]", "אבי");
+  await p.fill("[name=agent_phone]", "0500000000");
+  await click("שמירה");
+  await card.getByText(/אבי/).waitFor();
+  await card.getByText(/420/).waitFor();
+  await card.getByText("עריכת מינימום").click();
+  await p.fill("[name=minimum_order]", "500");
+  await click("שמירה");
+  await card.getByText(/500/).waitFor();
+  await card.locator('a[href="tel:0500000000"]').waitFor();
+  await click("יומן פעולות");
+  await p.locator(".logline summary").first().click();
+  await p
+    .locator(".logline li")
+    .first()
+    .getByText(/420.*500/)
+    .waitFor();
+  await p
+    .locator(".undoNotice")
+    .last()
+    .waitFor({ state: "hidden", timeout: 10000 });
+  await p.screenshot({ path: "../../work/journal.png" });
+  await click("פתקים");
+  await p.setViewportSize({ width: 390, height: 844 });
   await p.locator(".paper textarea").fill("לקנות 6 בקבוקי שמן");
   await p.locator(".suggest button").filter({ hasText: "לקניות" }).click();
   assert.equal(await p.inputValue("[name=qty]"), "6");
@@ -40,7 +80,7 @@ try {
     .filter({ hasText: "פתק" })
     .getByRole("button", { name: "ביטול", exact: true })
     .click();
-  await p.locator(".noteContent").waitFor({ state: "hidden" });
+  await p.locator(".noteContent img").waitFor({ state: "hidden" });
   await click("החזרה");
   await p.locator(".noteContent img").waitFor();
   await p.reload();
@@ -86,6 +126,10 @@ try {
   await click("הצבת הכמות");
   await click("שמירת כמות אבוקדו");
   await line.getByText(/נספרו 48/).waitFor();
+  await click("עריכת ספירה אבוקדו");
+  await label("ספירה אבוקדו").fill("44");
+  await click("שמירת כמות אבוקדו");
+  await line.getByText(/נספרו 44/).waitFor();
   assert.ok(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );

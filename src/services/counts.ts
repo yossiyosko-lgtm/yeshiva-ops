@@ -130,3 +130,59 @@ export function finish(
     },
   );
 }
+export function correct(
+  line: Tables["stock_lines"],
+  status: Tables["stock_counts"]["status"],
+  value: number,
+) {
+  return change(
+    "stock_lines",
+    line.id,
+    "תיקון ספירה",
+    (s) => {
+      const l = s.stock_lines.find((x) => x.id === line.id),
+        c = s.stock_counts.find((x) => x.id === line.count_id);
+      check(
+        l &&
+          c &&
+          c.status === status &&
+          (status === "recorded" || status === "applied") &&
+          l.actual !== null &&
+          l.actual === line.actual,
+        "הספירה השתנתה. יש לפתוח מחדש",
+      );
+      const actual = amount(value);
+      if (actual === l.actual) return;
+      if (status === "applied") {
+        const p = s.products.find((x) => x.id === l.item_id);
+        check(p && p.unit === l.unit, "המוצר או יחידת המידה השתנו");
+        const later = new Set(
+          s.stock_counts
+            .filter(
+              (x) =>
+                x.status === "applied" &&
+                x.id !== c.id &&
+                x.completed_at! >= c.completed_at!,
+            )
+            .map((x) => x.id),
+        );
+        check(
+          !s.stock_lines.some(
+            (x) => x.item_id === l.item_id && later.has(x.count_id),
+          ),
+          "כבר בוצעה ספירה מאוחרת יותר למוצר. יש לערוך את הספירה האחרונה",
+        );
+        movement(
+          s,
+          p.id,
+          +(actual - l.actual).toFixed(3),
+          "תיקון ספירה • " + c.title,
+          "correction",
+        );
+      }
+      l.actual = actual;
+      c.revision = id();
+    },
+    line.name,
+  );
+}

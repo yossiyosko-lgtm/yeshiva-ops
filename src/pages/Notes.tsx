@@ -126,6 +126,50 @@ export default function Notes({ s, open }: Pick<Props, "s" | "open">) {
     body,
     s.products,
   );
+  function minimum(raw: string) {
+    if (!/מינימום|מינימלי/.test(raw)) return null;
+    const words = raw
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim()
+      .toLowerCase()
+      .split(" ");
+    const matches = s.suppliers.filter((v) =>
+      v.name
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .some(
+          (w) =>
+            w.length >= 3 &&
+            words.includes(w) &&
+            !["חברת", "בע״מ", "מוצרי", "אספקה", "שיווק"].includes(w),
+        ),
+    );
+    const name = raw.match(
+      /(?:לדבר עם|ליצור קשר עם|לשאול את)\s+(.+?)\s+(?:על|לגבי|בנוגע)/,
+    )?.[1];
+    if (matches.length)
+      return matches.map((v) => (
+        <button
+          key={v.id}
+          className="minlink"
+          onClick={() => open({ kind: "מינימום הזמנה", uid: v.id })}
+        >
+          עריכת מינימום הזמנה · {v.name}
+        </button>
+      ));
+    if (name)
+      return (
+        <button
+          className="minlink"
+          onClick={() => open({ kind: "ספק", draftName: name })}
+        >
+          יצירת ספק · {name} והגדרת מינימום הזמנה
+        </button>
+      );
+    return null;
+  }
+  const suggestion = minimum(body);
   function load(n?: Note) {
     edit(n);
     write(n?.body || "");
@@ -199,40 +243,50 @@ export default function Notes({ s, open }: Pick<Props, "s" | "open">) {
             </b>
             <small>בחירה תפתח טופס לבדיקה לפני שמירה</small>
             <div className="actions">
-              <button
-                style={{ order: issue ? -1 : 1 }}
-                onClick={() =>
-                  open({ kind: "תקלה", source: text, draftLocation: where })
-                }
-              >
-                <Wrench />
-                פתיחת תקלה
-              </button>
-              <button
-                onClick={() =>
-                  open({ kind: "פריט לקניות", draftName: name, draftQty: qty })
-                }
-              >
-                <ShoppingCart />
-                לקניות · {qty} × {name.slice(0, 38)}
-              </button>
-              {located ? (
-                <button
-                  style={{ order: -2 }}
-                  onClick={() => open({ kind: "עדכון מלאי", uid: located.id })}
-                >
-                  <Boxes />
-                  עדכון {located.name}
-                </button>
-              ) : (
-                <button
-                  onClick={() =>
-                    open({ kind: "מוצר", draftName: name, draftSize: pack })
-                  }
-                >
-                  <PackagePlus />
-                  יצירת מוצר{pack && " · " + pack + " בקרטון"}
-                </button>
+              {suggestion || (
+                <>
+                  <button
+                    style={{ order: issue ? -1 : 1 }}
+                    onClick={() =>
+                      open({ kind: "תקלה", source: text, draftLocation: where })
+                    }
+                  >
+                    <Wrench />
+                    פתיחת תקלה
+                  </button>
+                  <button
+                    onClick={() =>
+                      open({
+                        kind: "פריט לקניות",
+                        draftName: name,
+                        draftQty: qty,
+                      })
+                    }
+                  >
+                    <ShoppingCart />
+                    לקניות · {qty} × {name.slice(0, 38)}
+                  </button>
+                  {located ? (
+                    <button
+                      style={{ order: -2 }}
+                      onClick={() =>
+                        open({ kind: "עדכון מלאי", uid: located.id })
+                      }
+                    >
+                      <Boxes />
+                      עדכון {located.name}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() =>
+                        open({ kind: "מוצר", draftName: name, draftSize: pack })
+                      }
+                    >
+                      <PackagePlus />
+                      יצירת מוצר{pack && " · " + pack + " בקרטון"}
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -303,6 +357,7 @@ export default function Notes({ s, open }: Pick<Props, "s" | "open">) {
               {n.body}
               {n.sketch && <img src={n.sketch} alt="שרטוט" />}
             </button>
+            {minimum(n.body)}
           </article>
         ))}
       </div>

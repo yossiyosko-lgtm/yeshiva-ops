@@ -1,8 +1,8 @@
 import { QuickQuantity } from "../components/Cartons";
 import { useState } from "react";
-import { ArrowRight, Check, Search } from "lucide-react";
+import { ArrowRight, Check, Search, Pencil } from "lucide-react";
 import type { State, Tables } from "../types/database";
-import { record, finish } from "../services/counts";
+import { record, finish, correct } from "../services/counts";
 export const statuses = {
   open: "בתהליך",
   recorded: "דוח בלבד",
@@ -12,20 +12,24 @@ export const statuses = {
 type Line = Tables["stock_lines"];
 function Row({
   line: l,
-  editing,
+  status,
   p,
 }: {
   line: Line;
-  editing: boolean;
+  status: Tables["stock_counts"]["status"];
   p?: Tables["products"];
 }) {
+  const [revising, edit] = useState(false);
+  const editing = status === "open";
   const [value, set] = useState(l.actual?.toString() ?? ""),
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
   async function commit(n: number | null) {
     lock(true);
     try {
-      await record(l, n);
+      if (editing) await record(l, n);
+      else if (n !== null) await correct(l, status, n);
+      edit(false);
       fail("");
       set(n?.toString() ?? "");
     } catch (e) {
@@ -43,7 +47,7 @@ function Row({
           צפוי {l.expected} {l.unit}
         </small>
       </div>
-      {editing && l.actual === null && (
+      {((editing && l.actual === null) || revising) && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -57,17 +61,46 @@ function Row({
             value={value}
             set={set}
           />
+          {revising && !editing && (
+            <small className="impact">
+              {status === "recorded"
+                ? "עדכון הדוח בלבד"
+                : "שינוי במלאי הנוכחי לאחר השמירה: " +
+                  (value
+                    ? (+(Number(value.replace(",", ".")) - l.actual!).toFixed(
+                        3,
+                      )).toLocaleString("he-IL", { signDisplay: "always" }) +
+                      " " +
+                      l.unit
+                    : "—")}
+            </small>
+          )}
           <button
             className="primary"
             disabled={busy}
             aria-label={"שמירת כמות " + l.name}
           >
             <Check />
+            {revising && "שמירה"}
           </button>
+          {revising && (
+            <button
+              type="button"
+              onClick={() => {
+                edit(false);
+                set(String(l.actual));
+                fail("");
+              }}
+            >
+              ביטול
+            </button>
+          )}
           <button
             type="button"
             disabled={busy}
-            onClick={() => commit(l.expected)}
+            onClick={() =>
+              revising ? set(String(l.expected)) : commit(l.expected)
+            }
           >
             תואם
           </button>
@@ -92,9 +125,19 @@ function Row({
             )}
           </em>
         )}
-        {editing && l.actual !== null && (
+        {status !== "cancelled" && l.actual !== null && !revising && (
+          <button
+            className="lineedit"
+            aria-label={"עריכת ספירה " + l.name}
+            onClick={() => edit(true)}
+          >
+            <Pencil />
+            עריכה
+          </button>
+        )}
+        {editing && revising && l.actual !== null && (
           <button disabled={busy} onClick={() => commit(null)}>
-            ספירה חוזרת
+            ניקוי ספירה
           </button>
         )}
       </div>
@@ -140,13 +183,28 @@ export default function Count({
         </button>
         <em>{statuses[count.status]}</em>
       </header>
-      <article>
+      <article className="countsummary">
         <h2>ספירת מלאי · {count.title}</h2>
         <small>{new Date(count.created_at).toLocaleString("he-IL")}</small>
         <p>
           נספרו {lines.length - remaining} מתוך {lines.length} ·{" "}
           {gaps === 1 ? "פער אחד" : gaps + " פערים"}
         </p>
+        <div className="counttabs">
+          {[
+            ["", "הכול", lines.length],
+            ["pending", "נותרו", remaining],
+            ["diff", "פערים", gaps],
+          ].map(([k, title, n]) => (
+            <button
+              key={k}
+              aria-pressed={filter === k}
+              onClick={() => by(String(k))}
+            >
+              {title} <b>{n}</b>
+            </button>
+          ))}
+        </div>
         <progress max={lines.length} value={lines.length - remaining} />
         {editing && (
           <small>
@@ -164,18 +222,13 @@ export default function Count({
             placeholder="חיפוש בספירה…"
           />
         </label>
-        <select value={filter} onChange={(e) => by(e.target.value)}>
-          <option value="">כל המוצרים</option>
-          <option value="pending">טרם נספרו ({remaining})</option>
-          <option value="diff">פערים ({gaps})</option>
-        </select>
       </div>
-      <article>
+      <article className="countitems">
         {shown.map((l) => (
           <Row
-            key={l.id + ":" + l.actual}
+            key={l.id + ":" + l.actual + count.status}
             line={l}
-            editing={editing}
+            status={count.status}
             p={s.products.find((p) => p.id === l.item_id)}
           />
         ))}

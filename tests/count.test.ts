@@ -9,6 +9,7 @@ import {
   begin,
   record,
   finish,
+  correct,
 } from "../src/services/counts";
 import { tree } from "../src/services/tree";
 test("deep folders and periodic counts", async () => {
@@ -61,9 +62,25 @@ test("deep folders and periodic counts", async () => {
     after.products.find((p) => p.id === lines[0].item_id)?.current_qty,
     0,
   );
+  await adjust(filled[0].item_id, 5, "plus", "delivery");
+  await correct(filled[0], "applied", 3);
+  assert.equal(
+    (await read()).products.find((p) => p.id === filled[0].item_id)
+      ?.current_qty,
+    8,
+  );
+  await assert.rejects(correct(filled[0], "applied", 7));
+  await undo((await read()).audit_logs[0]);
+  await undo(
+    (await read()).audit_logs.find(
+      (x) => x.reason === "delivery" && x.action === "עדכון מלאי",
+    )!,
+  );
   await undo(after.audit_logs[0]);
   assert.equal((await read()).inventory_movements.length, 0);
   await finish(uid, "recorded", filled);
+  assert.ok((await read()).products.every((p) => p.current_qty === 10));
+  await correct(filled[0], "recorded", 7);
   assert.ok((await read()).products.every((p) => p.current_qty === 10));
   db.close();
 });

@@ -1,6 +1,9 @@
 export type Actor = "user" | "gpt_agent" | "claude_agent";
 export interface Tables {
   suppliers: {
+    agent_name?: string;
+    agent_phone?: string;
+    minimum_order?: number | null;
     id: string;
     name: string;
     type: "product_supplier" | "contractor" | "internal_worker";
@@ -129,6 +132,7 @@ export interface Tables {
     created_at: string;
   };
   stock_counts: {
+    revision?: string;
     id: string;
     title: string;
     created_at: string;

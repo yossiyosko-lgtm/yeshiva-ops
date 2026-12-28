@@ -42,6 +42,8 @@ export type Edit = {
   kind:
     | "מוצר"
     | "ספק"
+    | "עריכת סוכן"
+    | "מינימום הזמנה"
     | "תקלה"
     | "תבנית"
     | "פריט לקניות"
@@ -235,6 +237,21 @@ export default function Editor({
           );
           break;
         }
+        case "עריכת סוכן":
+        case "מינימום הזמנה":
+          check(v, "הספק אינו זמין");
+          await save(
+            "suppliers",
+            k === "עריכת סוכן"
+              ? {
+                  ...v,
+                  agent_name: str("agent_name"),
+                  agent_phone: str("agent_phone"),
+                }
+              : { ...v, minimum_order: price("minimum_order") },
+            v,
+          );
+          break;
         case "ספק":
           await save(
             "suppliers",
@@ -244,6 +261,7 @@ export default function Editor({
               type: str("type") as keyof typeof kinds,
               category: str("category"),
               phone: str("phone"),
+              minimum_order: price("minimum_order"),
               email: str("email"),
               active: true,
               notes,
@@ -444,9 +462,38 @@ export default function Editor({
             {contacts("backup", "ספק חלופי", p?.backup_supplier_id)}
           </>
         )}
+        {(k === "עריכת סוכן" || k === "מינימום הזמנה") && (
+          <strong>{v?.name}</strong>
+        )}
+        {k === "עריכת סוכן" && (
+          <>
+            <Field
+              label="שם הסוכן"
+              name="agent_name"
+              optional
+              value={v?.agent_name}
+            />
+            <Field
+              label="טלפון ישיר של הסוכן"
+              type="tel"
+              name="agent_phone"
+              optional
+              value={v?.agent_phone}
+            />
+          </>
+        )}
+        {(k === "מינימום הזמנה" || k === "ספק") && (
+          <Field
+            label="מינימום הזמנה (₪)"
+            name="minimum_order"
+            type="number"
+            optional
+            value={v?.minimum_order}
+          />
+        )}
         {k === "ספק" && (
           <>
-            <Field label="שם" name="name" value={v?.name} />
+            <Field label="שם" name="name" value={v?.name || edit.draftName} />
             <label>
               סוג
               <select name="type" defaultValue={v?.type}>
@@ -772,12 +819,15 @@ export default function Editor({
             )}
           </>
         )}
-        {!confirm && k !== "תבנית" && (
-          <label>
-            {k === "תקלה" ? "תיאור" : "הערות וחריגים"}
-            <textarea name="notes" defaultValue={notes || ""} />
-          </label>
-        )}
+        {!confirm &&
+          k !== "עריכת סוכן" &&
+          k !== "מינימום הזמנה" &&
+          k !== "תבנית" && (
+            <label>
+              {k === "תקלה" ? "תיאור" : "הערות וחריגים"}
+              <textarea name="notes" defaultValue={notes || ""} />
+            </label>
+          )}
         <footer>
           {error && <p role="alert">{error}</p>}
           <button className="primary" disabled={busy}>
