@@ -1,5 +1,5 @@
-const release = "1798547560829";
-const files = ["index.html","assets/heebo-hebrew-wght-normal-D2wPCk8Y.woff2","assets/heebo-latin-ext-wght-normal-BKkvUzJm.woff2","assets/heebo-math-wght-normal-CJjnFdQ9.woff2","assets/heebo-symbols-wght-normal-eUPc0v6U.woff2","assets/heebo-latin-wght-normal-cK9hSio6.woff2","assets/index-BVgEQcFM.css","assets/db-B-V9BfYW.js","assets/react-CyZ6M1Vv.js","assets/index-DrHBs4FN.js","assets/updates-BR0FgJlc.js","assets/web-BBpjwdZU.js"];
+const release = "1798567131050";
+const files = ["index.html","assets/heebo-hebrew-wght-normal-D2wPCk8Y.woff2","assets/heebo-math-wght-normal-CJjnFdQ9.woff2","assets/heebo-latin-ext-wght-normal-BKkvUzJm.woff2","assets/heebo-symbols-wght-normal-eUPc0v6U.woff2","assets/heebo-latin-wght-normal-cK9hSio6.woff2","assets/index-CqZuRcmE.css","assets/db-B-V9BfYW.js","assets/react-t-g94lUe.js","assets/index-DjFQuU_a.js","assets/updates-BR0FgJlc.js","assets/web-CNQg7vp9.js"];
 const scope = self.registration.scope;
 const prefix = "ops-" + scope + "-";
 const name = prefix + "release-" + release;
