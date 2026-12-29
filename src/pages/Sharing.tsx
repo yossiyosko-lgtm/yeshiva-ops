@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { useEffect, useRef, useState } from "react";
 import {
   Copy,
@@ -30,6 +31,7 @@ import { demo } from "../db/localDb";
 const toggle = <T,>(list: T[], item: T) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const available = local && !Capacitor.isNativePlatform();
 function Fields({ row }: { row: Row }) {
   return (
     <>
@@ -78,6 +80,7 @@ export function Sharing({ s }: { s: State }) {
         syncing.current = false;
       }
     }
+    if (!available) return;
     void sync();
     const t = setInterval(sync, 5000);
     const refresh = () => list(links());
@@ -149,10 +152,15 @@ export function Sharing({ s }: { s: State }) {
               <X />
             </button>
           </header>
-          {local && (
+          {available ? (
             <small className="localHint">
               סביבה מקומית · הקישורים עובדים במחשב הזה בלבד כשהשרת פעיל.
             </small>
+          ) : (
+            <p role="status">
+              שיתוף בקישור זמין כרגע רק במחשב שמריץ את שרת השיתוף המקומי. שיתוף
+              בין מכשירים עדיין אינו זמין.
+            </p>
           )}
           {error && <p role="alert">{error}</p>}
           {status && <p role="status">{status}</p>}
@@ -330,7 +338,11 @@ export function Sharing({ s }: { s: State }) {
             </form>
           ) : (
             <>
-              <button className="primary" onClick={() => edit(makeLink())}>
+              <button
+                className="primary"
+                disabled={!available}
+                onClick={() => edit(makeLink())}
+              >
                 <Plus />
                 יצירת קישור
               </button>
