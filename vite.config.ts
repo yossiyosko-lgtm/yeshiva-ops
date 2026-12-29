@@ -1,3 +1,4 @@
+import { shares } from "./server/shares";
 import { defineConfig } from "vite";
 import tailwind from "@tailwindcss/vite";
 import { readFileSync } from "node:fs";
@@ -7,6 +8,15 @@ export default defineConfig({
   base: "./",
   plugins: [
     tailwind(),
+    {
+      name: "ops-share-api",
+      configureServer(server) {
+        server.middlewares.use("/api/links", shares);
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use("/api/links", shares);
+      },
+    },
     {
       name: "offline",
       enforce: "post",
@@ -37,6 +47,7 @@ export default defineConfig({
     },
   ],
   build: {
+    outDir: process.env.OPS_QA_DIST || "dist",
     rollupOptions: {
       onwarn(w, warn) {
         if (

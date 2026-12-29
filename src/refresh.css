@@ -122,6 +122,7 @@ nav b {
   display: block;
 }
 .campus {
+  mask-image: linear-gradient(to right, #000 64%, transparent 99%);
   width: auto;
   height: 100%;
   position: absolute;
@@ -283,6 +284,7 @@ progress::-webkit-progress-value,
   }
 }
 .wrap > .cards,
+.wrap > .batchscope > .cards,
 .panels,
 dialog[open],
 .inventory .foldergrid,
@@ -672,8 +674,8 @@ dialog[open],
     background: linear-gradient(105deg, #8c78e4, #49369d 61%);
   }
   .hero .campus {
-    height: 85%;
-    left: -60px;
+    height: 76%;
+    left: -65px;
     max-width: none;
   }
   .hero .primary {
@@ -815,8 +817,8 @@ dialog[open],
 }
 @media (max-width: 390px) {
   .hero .campus {
-    height: 73%;
-    left: -54px;
+    height: 65%;
+    left: -61px;
   }
   .metrics button {
     padding: 11px;
@@ -977,7 +979,7 @@ dialog[open],
   left: 18px;
   z-index: 10;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 6px;
   max-height: 25dvh;
   overflow: auto;
@@ -998,11 +1000,16 @@ dialog[open],
 }
 .undoNotice span {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
   flex: 1;
 }
 .undoNotice button {
+  min-width: 40px;
+  flex-shrink: 0;
   pointer-events: auto;
   color: white;
   padding: 5px;
@@ -1018,9 +1025,10 @@ dialog[open],
   width: 17px;
 }
 .undoNotice button:hover {
+  background: #fff;
   color: #302755;
 }
-.undoStack:has(.undoNotice:nth-child(3)) .undoNotice:not(:last-child) {
+.undoStack .undoNotice:nth-last-child(n + 3) {
   display: none;
 }
 body:has(dialog[open]) .undoStack {
@@ -1123,11 +1131,11 @@ body:has(dialog[open]) .undoStack {
   margin-top: 12px;
 }
 .ink button[aria-pressed] {
-  width: 26px;
-  height: 26px;
-  min-height: 0;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
   padding: 0;
-  border: 3px solid white;
+  border: 8px solid white;
 }
 .ink button[aria-pressed="true"] {
   outline: 2px solid #7461d0;
@@ -1207,13 +1215,6 @@ body:has(dialog[open]) .undoStack {
   }
 }
 
-.undoStack .undoNotice:not(:last-child),
-.undoStack:has(.undoNotice:nth-child(3)) .undoNotice:not(:last-child) {
-  display: flex;
-}
-.undoStack {
-  max-height: min(22dvh, 175px);
-}
 .undoNotice:has(button:only-of-type) span {
   white-space: normal;
 }
@@ -1961,8 +1962,8 @@ select option[value="+"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .checks .productrow .primary {
-    max-width: 80px;
-    white-space: normal;
+    max-width: none;
+    white-space: nowrap;
   }
 }
 .installGuide {
@@ -2094,4 +2095,285 @@ aside:has(.switch) {
 }
 .ops-android aside {
   padding-top: calc(26px + var(--ops-top-gap));
+}
+
+/* Soft light behind the work surface */
+body {
+  background:
+    radial-gradient(ellipse 52% 60% at 7% 4%, #d6f4eeaa, transparent 85%),
+    radial-gradient(ellipse 55% 72% at 93% 9%, #dcd5ffa6, transparent 82%),
+    radial-gradient(ellipse 48% 65% at 14% 96%, #ebe1ff9e, transparent 80%),
+    linear-gradient(142deg, #f4f4ff, #faf9ff 52%, #f0f6ff);
+  background-attachment: fixed;
+}
+aside {
+  background:
+    radial-gradient(ellipse 130% 55% at 105% 5%, #6352c566, transparent),
+    radial-gradient(ellipse 160% 40% at 0 100%, #387d9540, transparent),
+    linear-gradient(150deg, #201d3d, #30285a 66%, #342970);
+}
+aside .shareOpen {
+  color: #ebe8ff;
+  border-radius: 16px;
+  width: 100%;
+  padding: 12px 16px;
+  gap: 12px;
+  flex-shrink: 0;
+  background: #ffffff10;
+}
+aside .shareOpen:hover {
+  background: #ffffff22;
+}
+.sharePanel,
+.guest {
+  color: #282445;
+  text-align: start;
+  white-space: normal;
+}
+.sharePanel {
+  padding: 20px;
+  width: min(540px, 96vw);
+  overflow: auto;
+}
+.sharePanel > header,
+.linkCard header,
+.guest > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sharePanel h2,
+.guest h1 {
+  margin: 0;
+}
+.sharePanel small,
+.guest small {
+  display: block;
+  color: #645f80;
+  line-height: 1.55;
+}
+.sharePanel .localHint {
+  background: #f3f1ff;
+  border-radius: 12px;
+  padding: 10px;
+  margin: 10px 0;
+}
+.sharePanel form > * {
+  margin-bottom: 0;
+}
+.sharePanel form,
+.guest form {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  min-width: 0;
+}
+.sharePanel form footer {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 10px 0;
+}
+.sharePanel [role="status"],
+.guest [role="status"] {
+  background: #dcf9ee;
+  padding: 8px;
+  border-radius: 10px;
+}
+.sharePanel [role="alert"],
+.guest [role="alert"] {
+  color: #a13244;
+}
+.sharePanel .actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.sharePanel .actions button {
+  padding: 7px;
+  font-size: 13px;
+}
+.shareEmpty {
+  padding: 30px 12px;
+  text-align: center;
+}
+.shareEmpty svg {
+  width: 46px;
+  height: 46px;
+  margin: auto;
+  color: #6751d8;
+}
+.shareEmpty p {
+  color: #635d7e;
+}
+.scopegrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  align-items: start;
+}
+.scopegrid > div,
+.linkCard {
+  border: 1px solid #e2dff1;
+  padding: 8px;
+  border-radius: 15px;
+}
+.scopegrid .scopeon {
+  background: #f5f3ff;
+  border-color: #a997fb;
+}
+.scopegrid label,
+.sharePanel .inline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 35px;
+  font-size: 14px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.scopegrid label:not(:first-child) {
+  border-top: 1px solid #dedaf8;
+  font-size: 13px;
+}
+.scopegrid input,
+.sharePanel .inline input {
+  height: 18px;
+  width: 18px;
+  flex: none;
+  accent-color: #5740bd;
+  margin: 0;
+}
+.scopegrid svg {
+  width: 16px;
+  flex: none;
+}
+.access {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 5px;
+  background: #f0eefc;
+  gap: 4px;
+  border-radius: 17px;
+}
+.access button {
+  justify-content: center;
+  flex: 1;
+  padding: 8px 10px;
+  color: #55459c;
+  white-space: nowrap;
+}
+.access [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 3px 10px #31215d14;
+}
+.linkCard {
+  padding: 12px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.linkCard input {
+  width: 100%;
+  font-size: 12px;
+  margin: 8px 0;
+}
+.sharePreview {
+  max-height: 230px;
+  overflow: auto;
+  background: #fafaff;
+  padding: 12px;
+  border-radius: 13px;
+  white-space: pre-line;
+}
+main.guest {
+  margin: 0 auto;
+  padding: calc(22px + env(safe-area-inset-top)) 15px 80px;
+  max-width: 800px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.guest h1 {
+  font-size: 26px;
+}
+.guest article {
+  padding: 17px 20px;
+}
+.guestField {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid #eeecf6;
+  min-height: 43px;
+  padding-block: 5px;
+  white-space: pre-line;
+}
+.guestField strong {
+  font-size: 13px;
+  color: #696184;
+}
+.guestField button {
+  margin-inline-start: auto;
+}
+.guestField form {
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: 1fr 1fr;
+}
+.guestField textarea {
+  grid-column: 1/-1;
+}
+@media (max-width: 520px) {
+  .scopegrid .scopeon:has(label:nth-child(2)) {
+    grid-column: 1/-1;
+  }
+  .sharePanel {
+    padding: 15px;
+  }
+}
+.stats header label,
+.stats header select {
+  min-width: 0;
+  max-width: 100%;
+}
+.stats header button {
+  flex: none;
+  white-space: nowrap;
+}
+.packdialog form {
+  padding-top: 16px;
+}
+.packedit button[aria-label] {
+  min-width: 40px;
+  min-height: 42px;
+  justify-content: center;
+}
+.rating {
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.rating .star {
+  width: 42px;
+  min-height: 44px;
+  justify-content: center;
+}
+.rating span {
+  flex-basis: 100%;
+}
+@media (max-width: 760px) {
+  .checks .invbar button:last-child {
+    grid-column: 1/-1;
+  }
+  .checks .productrow .primary {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 360px) {
+  .checks .filename .pkg {
+    display: none;
+  }
 }

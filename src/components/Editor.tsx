@@ -538,6 +538,9 @@ export default function Editor({
             />
           </>
         )}
+        {k === "ספק" && (
+          <Field label="שם" name="name" value={v?.name || edit.draftName} />
+        )}
         {(k === "מינימום הזמנה" || k === "ספק") && (
           <Field
             label="מינימום הזמנה (₪)"
@@ -549,7 +552,6 @@ export default function Editor({
         )}
         {k === "ספק" && (
           <>
-            <Field label="שם" name="name" value={v?.name || edit.draftName} />
             <label>
               סוג
               <select name="type" defaultValue={v?.type}>
@@ -862,8 +864,8 @@ export default function Editor({
                   optional
                   value={o.total_amount}
                 />
-                <div className="flex">
-                  איכות המשלוח
+                <div className="flex rating">
+                  <span>איכות המשלוח</span>
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
                       className="star"

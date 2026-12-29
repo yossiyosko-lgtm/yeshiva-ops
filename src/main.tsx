@@ -1,3 +1,4 @@
+import { Guest } from "./pages/Sharing";
 import { Capacitor } from "@capacitor/core";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -26,11 +27,17 @@ function Root() {
   return s ? <App s={s} /> : <p>טוען נתונים…</p>;
 }
 const root = createRoot(document.getElementById("root")!);
-seed()
-  .then(() => root.render(<Root />))
-  .catch(() =>
-    root.render(<p>פתיחת האחסון נכשלה. יש לאפשר שמירת נתונים בדפדפן.</p>),
-  );
+const shared = location.hash.startsWith("#share=");
+window.addEventListener("hashchange", () => {
+  if (shared || location.hash.startsWith("#share=")) location.reload();
+});
+if (shared) root.render(<Guest token={location.hash.slice(7)} />);
+else
+  seed()
+    .then(() => root.render(<Root />))
+    .catch(() =>
+      root.render(<p>פתיחת האחסון נכשלה. יש לאפשר שמירת נתונים בדפדפן.</p>),
+    );
 if (
   import.meta.env.PROD &&
   !notifications.native &&

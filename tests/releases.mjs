@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const legacy = "../../work/upgrade-check/legacy";
-const build = readFileSync("dist/index.html", "utf8").match(
+const dist = process.env.OPS_QA_DIST || "dist";
+const build = readFileSync(dist + "/index.html", "utf8").match(
   /name="ops-release" content="(\d+)"/,
 )[1];
 let version = existsSync(legacy + "/sw.js") ? "legacy" : "1";
@@ -14,7 +15,7 @@ const server = createServer((req, res) => {
     res.writeHead(404);
     return res.end();
   }
-  const file = (version === "legacy" ? legacy : "dist") + "/" + path;
+  const file = (version === "legacy" ? legacy : dist) + "/" + path;
   if (!existsSync(file)) {
     res.writeHead(404);
     return res.end();

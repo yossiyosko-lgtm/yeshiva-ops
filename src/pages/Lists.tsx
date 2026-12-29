@@ -267,7 +267,7 @@ export default function Lists({
                     {o.total_amount == null
                       ? "מחיר לא צוין"
                       : "₪" + o.total_amount}{" "}
-                    · #{o.id.slice(0, 4)}
+                    · <bdi dir="ltr">#{o.id.slice(0, 4)}</bdi>
                   </small>
                   {items(o.id).map((i) => (
                     <p key={i.id}>

@@ -1,3 +1,4 @@
+import { Sharing } from "./Sharing";
 import { Install } from "../components/Install";
 import Stats from "./Stats";
 import { ChartColumn } from "lucide-react";
@@ -128,7 +129,7 @@ export default function App({ s }: { s: State }) {
             );
           })}
         </nav>
-        <Install />
+        <Sharing s={s} /> <Install />
         <div className="bottom">
           <Database />
           שמירה מקומית

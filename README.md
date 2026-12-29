@@ -61,3 +61,11 @@ For future releases increment versionCode and versionName in android/app/build.g
 Pages deployment uses both release assets from tag android-current. Keep a copy of each previous pair. Publish both together, then run pages.yml. Verify direct HTTPS 200 responses without redirects at android/release.json and android/Yeshiva-Ops.apk under the Pages site path. No private tokens belong in the APK. The distribution URL must be reachable without credentials.
 
 On first install use the site link to connect the device or enter the HTTPS site root under עדכוני אפליקציה. Confirm the source. On resume the app checks after six hours since the previous successful check. Newer APKs are downloaded and verified for digest, package, version and signer before offering Android installation. Installation requires user approval. For manual recovery use the browser download in that same menu. Never uninstall to update. Android and browser have separate local data stores.
+
+## קישורי שיתוף מקומיים
+
+בסביבת הפיתוח או התצוגה המקומית עם Node 24 ומעלה, פתחו בתפריט את **קישורי שיתוף** ובחרו דפים. במלאי וברשימות בדיקה אפשר לבחור תיקיות ולכלול תת־תיקיות. בדקו את התצוגה המקדימה לפני ההעתקה. שינוי ההרשאה והיקף השיתוף משאיר את אותה כתובת. ביטול גישה מונע קריאות נוספות. כל מי שמחזיק בקישור יכול להשתמש בו בהתאם להרשאה. אין דרך להחזיר מידע שכבר הועתק.
+
+הקישור המקומי נועד לבדיקה בפרופיל דפדפן נפרד באותו מחשב. פרופיל הבעלים ממשיך להחזיק בגישה למערכת המקומית ולניהול הקישורים. השרת שומר עותק מוגבל של הנתונים ותור שינויים ב־SQLite תחת ../../work/private-shares או OPS_SHARE_DIR. יש לשמור את התיקייה מחוץ לכל תיקייה שמתפרסמת. השאירו את מסך הבעלים פתוח לסנכרון עם Dexie. לפני ביטול גישה ודאו ששינויים רצויים נקלטו, כי הביטול מוחק גם שינויים ממתינים. עריכת אורח מוגבלת לשדות המסומנים בעיפרון. מבט על, יומן וסטטיסטיקה זמינים לצפייה בלבד.
+
+GitHub Pages וה־APK אינם מריצים את שירות השיתוף. לשיתוף מרחוק נדרש שירות HTTPS עם אימות בעלים ואחסון מוגן. אין לחשוף את שרת הפיתוח או התצוגה לרשת.
