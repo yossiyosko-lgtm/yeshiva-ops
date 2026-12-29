@@ -1,3 +1,4 @@
+import { Install } from "../components/Install";
 import Stats from "./Stats";
 import { ChartColumn } from "lucide-react";
 import Notes from "./Notes";
@@ -127,6 +128,7 @@ export default function App({ s }: { s: State }) {
             );
           })}
         </nav>
+        <Install />
         <div className="bottom">
           <Database />
           שמירה מקומית
@@ -175,6 +177,7 @@ export default function App({ s }: { s: State }) {
             <StickyNote />
             <span>פתק מהיר</span>
           </button>
+          <Install shortcut />
           <button aria-label="התראות" onClick={() => bell(!alerts)}>
             <Bell />
             {!!(urgent.length + late.length + low.length) && <i />}

@@ -51,3 +51,13 @@ Optional Supabase migration after inventory.sql is supabase/notes.sql. Local mig
 בספירה ובקליטה בוחרים גודל ומקלידים ישירות קרטונים וחבילות בודדות. בודדים הם חבילות שלמות מחוץ לקרטון. הכמות הכוללת מחושבת ביחידת המלאי. עריכת הסכום ישירות מחליפה את החישוב. הגודל האחרון שנבחר נשמר למוצר בדפדפן. לערבוב גדלים או הוספת גודל השתמשו בכפתור קרטונים. בשדה היתרה במחשבון הנוסף מזינים יחידות מלאי.
 
 המרה אוטומטית נתמכת ביחידות משקל, נפח ואורך מוכרות. במוצר המנוהל בחבילות, חבילה נספרת כאחת והתכולה מוצגת בנפרד. בשדה מיקום התקלה מוצעים שמות אזורים בלבד. מספרי חדרים מוזנים ידנית.
+
+## Android direct releases
+
+The APK uses org.yeshiva.ops and a dedicated local release identity. Never replace that identity or share it with the deployment account. The signing script stores a PKCS12 and Windows user-bound password under %LOCALAPPDATA%\YeshivaOps-Signing outside the repository. Arrange an encrypted, recoverable backup of both the private key and its password with the owner before changing machines. A copy of the DPAPI XML alone is not portable.
+
+For future releases increment versionCode and versionName in android/app/build.gradle. With JDK 21, SDK platform 36, Build Tools 35.0.0 and Gradle 8.14.3 set JAVA_HOME and ANDROID_HOME, run npm ci, npm test, npm run android and gradle -p android :app:assembleRelease. Run .\Sign-Android.ps1 under the original Windows account after a successful build. Do not initialize another key. The script verifies the signer and creates ../android/Yeshiva-Ops.apk and ../android/release.json. Never publish the signing directory or the unsigned APK.
+
+Pages deployment uses both release assets from tag android-current. Keep a copy of each previous pair. Publish both together, then run pages.yml. Verify direct HTTPS 200 responses without redirects at android/release.json and android/Yeshiva-Ops.apk under the Pages site path. No private tokens belong in the APK. The distribution URL must be reachable without credentials.
+
+On first install use the site link to connect the device or enter the HTTPS site root under עדכוני אפליקציה. Confirm the source. On resume the app checks after six hours since the previous successful check. Newer APKs are downloaded and verified for digest, package, version and signer before offering Android installation. Installation requires user approval. For manual recovery use the browser download in that same menu. Never uninstall to update. Android and browser have separate local data stores.

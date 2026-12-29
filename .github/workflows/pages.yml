@@ -18,6 +18,13 @@ jobs:
       - run: npm test
       - run: node tests/sql.mjs
       - run: npm run build
+      - name: Include signed Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist/android
+          gh release download android-current --pattern Yeshiva-Ops.apk --pattern release.json --dir dist/android
+          node -e "const fs=require('fs'), m=require('./dist/android/release.json'); if (!Number.isSafeInteger(m.versionCode)||m.versionCode<1||require('crypto').createHash('sha256').update(fs.readFileSync('dist/android/Yeshiva-Ops.apk')).digest('hex')!==m.sha256) process.exit(1)"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

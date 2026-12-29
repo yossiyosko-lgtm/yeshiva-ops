@@ -1959,3 +1959,47 @@ select option[value="+"] {
     white-space: normal;
   }
 }
+.installGuide {
+  width: min(420px, 96vw);
+  padding: 22px;
+  color: #252540;
+  text-align: start;
+  font-size: 15px;
+  white-space: normal;
+}
+.installGuide header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.installGuide a {
+  display: block;
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+.installGuide a.primary {
+  background: #5942c8;
+  color: white;
+}
+.installGuide summary {
+  cursor: pointer;
+}
+.installGuide button {
+  margin-top: 8px;
+}
+.top:has(.installShortcut) .flex {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.top .installShortcut {
+  color: #5942c8;
+}
+aside:has(.switch) {
+  overflow-y: auto;
+}
