@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
@@ -8,6 +9,9 @@ import { notifications } from "./services/notifications";
 import "@fontsource-variable/heebo";
 import "./style.css";
 import "./refresh.css";
+if (Capacitor.getPlatform() === "android") {
+  document.documentElement.classList.add("ops-android");
+}
 function Root() {
   const s = useLiveQuery(read),
     [, tick] = useState(0);

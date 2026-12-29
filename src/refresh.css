@@ -2084,3 +2084,14 @@ aside:has(.switch) {
     padding: 7px;
   }
 }
+
+/* Older Android WebViews get native insets from Capacitor instead. */
+.ops-android {
+  --ops-top-gap: calc(10px + env(safe-area-inset-top, 0px));
+}
+.ops-android main {
+  padding-top: var(--ops-top-gap);
+}
+.ops-android aside {
+  padding-top: calc(26px + var(--ops-top-gap));
+}
