@@ -1,3 +1,5 @@
+import { batch } from "../services/batch";
+import Selection from "../components/Selection";
 import { useState, useRef, useEffect, type PointerEvent } from "react";
 import {
   StickyNote,
@@ -319,48 +321,70 @@ export default function Notes({ s, open }: Pick<Props, "s" | "open">) {
           />
         </label>
       </div>
-      <div className="cards">
-        {notes.map((n) => (
-          <article key={n.id}>
-            <header>
-              <small>{new Date(n.updated_at).toLocaleString("he-IL")}</small>
-              <div className="tools">
-                <button
-                  aria-label={n.pinned ? "ביטול נעיצה" : "נעיצה"}
-                  disabled={old?.id === n.id}
-                  onClick={() =>
-                    save("notes", { ...n, pinned: !n.pinned }, n).catch((e) =>
-                      fail(e.message),
-                    )
-                  }
-                >
-                  <Pin fill={n.pinned ? "currentColor" : "none"} />
-                </button>
-                <button
-                  disabled={old?.id === n.id}
-                  aria-label="מחיקת פתק"
-                  onClick={() =>
-                    open({ kind: "מחיקה", uid: n.id, key: "notes" })
-                  }
-                >
-                  <Trash2 />
-                </button>
-              </div>
-            </header>
-            <button
-              className="noteContent"
-              onClick={() => {
-                if (!dirty || confirm("לעבור לפתק אחר בלי לשמור את השינויים?"))
-                  load(n);
-              }}
-            >
-              {n.body}
-              {n.sketch && <img src={n.sketch} alt="שרטוט" />}
-            </button>
-            {minimum(n.body)}
-          </article>
-        ))}
-      </div>
+      <Selection
+        actions={(ids, clear) => (
+          <>
+            {[true, false].map((pinned) => (
+              <button
+                key={String(pinned)}
+                onClick={() =>
+                  batch(s, ids, { key: "notes", pinned })
+                    .then(clear)
+                    .catch((e) => fail(e.message))
+                }
+              >
+                {pinned ? "נעיצה" : "ביטול נעיצה"}
+              </button>
+            ))}
+          </>
+        )}
+      >
+        <div className="cards">
+          {notes.map((n) => (
+            <article key={n.id} data-pick={n.id} data-summary={n.body}>
+              <header>
+                <small>{new Date(n.updated_at).toLocaleString("he-IL")}</small>
+                <div className="tools">
+                  <button
+                    aria-label={n.pinned ? "ביטול נעיצה" : "נעיצה"}
+                    disabled={old?.id === n.id}
+                    onClick={() =>
+                      save("notes", { ...n, pinned: !n.pinned }, n).catch((e) =>
+                        fail(e.message),
+                      )
+                    }
+                  >
+                    <Pin fill={n.pinned ? "currentColor" : "none"} />
+                  </button>
+                  <button
+                    disabled={old?.id === n.id}
+                    aria-label="מחיקת פתק"
+                    onClick={() =>
+                      open({ kind: "מחיקה", uid: n.id, key: "notes" })
+                    }
+                  >
+                    <Trash2 />
+                  </button>
+                </div>
+              </header>
+              <button
+                className="noteContent"
+                onClick={() => {
+                  if (
+                    !dirty ||
+                    confirm("לעבור לפתק אחר בלי לשמור את השינויים?")
+                  )
+                    load(n);
+                }}
+              >
+                {n.body}
+                {n.sketch && <img src={n.sketch} alt="שרטוט" />}
+              </button>
+              {minimum(n.body)}
+            </article>
+          ))}
+        </div>
+      </Selection>{" "}
       {!notes.length && (
         <div className="empty">
           <StickyNote />

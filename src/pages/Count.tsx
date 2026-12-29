@@ -1,3 +1,4 @@
+import Selection from "../components/Selection";
 import { QuickQuantity } from "../components/Cartons";
 import { arrows } from "../components/keyboard";
 import { useEffect, useRef, useState } from "react";
@@ -41,7 +42,11 @@ function Row({
   }
   const diff = l.actual === null ? null : +(l.actual - l.expected).toFixed(3);
   return (
-    <div className="countrow">
+    <div
+      className="countrow"
+      data-pick={l.id}
+      data-summary={l.name + " · " + (l.actual ?? "טרם נספר") + " " + l.unit}
+    >
       <div>
         <b>{l.name}</b>
         <small>
@@ -233,17 +238,19 @@ export default function Count({
           />
         </label>
       </div>
-      <article className="countitems" ref={list} onKeyDown={arrows(fields)}>
-        {shown.map((l) => (
-          <Row
-            key={l.id + ":" + l.actual + count.status}
-            line={l}
-            status={count.status}
-            p={s.products.find((p) => p.id === l.item_id)}
-          />
-        ))}
-        {!shown.length && <small>אין מוצרים בתצוגה זו</small>}
-      </article>
+      <Selection>
+        <article className="countitems" ref={list} onKeyDown={arrows(fields)}>
+          {shown.map((l) => (
+            <Row
+              key={l.id + ":" + l.actual + count.status}
+              line={l}
+              status={count.status}
+              p={s.products.find((p) => p.id === l.item_id)}
+            />
+          ))}
+          {!shown.length && <small>אין מוצרים בתצוגה זו</small>}
+        </article>
+      </Selection>
       {editing && (
         <article>
           {confirm ? (

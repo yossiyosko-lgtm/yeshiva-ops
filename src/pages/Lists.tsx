@@ -1,3 +1,5 @@
+import Selection from "../components/Selection";
+import { batch } from "../services/batch";
 import Checks from "./Checks";
 import { Bulk } from "../components/Bulk";
 import Inventory from "./Inventory";
@@ -137,307 +139,422 @@ export default function Lists({
           </select>
         )}
       </div>
-      {page === 2 && (
-        <Cards>
-          {s.orders
-            .filter(
-              (o) =>
-                match(
-                  supplier(o.supplier_id),
-                  o.notes,
-                  ...items(o.id).map((i) => i.name),
-                ) &&
-                (!filter ||
-                  filter === o.status ||
-                  (filter === "late" && late.includes(o)) ||
-                  (filter === "today" && today.includes(o))),
-            )
-            .sort(
-              (a, b) =>
-                Number(pending.includes(b)) - Number(pending.includes(a)) ||
-                b.created_at!.localeCompare(a.created_at!),
-            )
-            .map((o) => (
-              <article key={o.id}>
-                <header>
-                  <h2>{supplier(o.supplier_id)}</h2>
-                  <em className={late.includes(o) ? "red" : ""}>
-                    {late.includes(o) && "באיחור · "}
-                    {orderStatus[o.status]}
-                  </em>
-                </header>
-                <small>
-                  אספקה {dateLabel(o.expected_date)} ·{" "}
-                  {o.total_amount == null
-                    ? "מחיר לא צוין"
-                    : "₪" + o.total_amount}{" "}
-                  · #{o.id.slice(0, 4)}
-                </small>
-                {items(o.id).map((i) => (
-                  <p key={i.id}>
-                    {i.name} · התקבלו {i.qty_received} מתוך {i.qty_ordered}
-                  </p>
-                ))}
-                <small>{o.notes}</small>
-                {o.invoice_image_url && (
-                  <details>
-                    <summary>חשבונית</summary>
-                    <img alt="חשבונית" src={o.invoice_image_url} />
-                  </details>
-                )}
-                {s.receiving_reviews
-                  .filter((r) => r.order_id === o.id)
-                  .map((r) => (
-                    <small key={r.id}>
-                      ★ {r.quality_rating} ·{" "}
-                      {r.is_complete ? "מלא" : "חסר או שגוי"} ·{" "}
-                      {r.on_time_status === "on_time" ? "בזמן" : "באיחור"}{" "}
-                      {r.defect_notes}
-                    </small>
-                  ))}
-                <div className="actions">
-                  {o.status === "draft" && (
-                    <button
-                      onClick={() =>
-                        run(() =>
-                          save(
-                            "orders",
-                            { ...o, status: "ordered", updated_at: now() },
-                            o,
-                          ),
-                        )
-                      }
-                    >
-                      סימון כהוזמן
-                    </button>
-                  )}
-                  {pending.includes(o) && (
-                    <button
-                      onClick={() => open({ kind: "קליטת סחורה", uid: o.id })}
-                    >
-                      קליטת סחורה
-                    </button>
-                  )}
-                  {(pending.includes(o) || o.status === "draft") && (
-                    <button
-                      onClick={() => open({ kind: "ביטול הזמנה", uid: o.id })}
-                    >
-                      ביטול הזמנה
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
-        </Cards>
-      )}
-      {page === 3 && (
-        <Cards>
-          {s.shopping_list
-            .filter(
-              (b) =>
-                match(b.item_name, b.notes) && (!filter || filter === b.status),
-            )
-            .map((b) => (
-              <article key={b.id}>
-                <header>
-                  <h2>
-                    {b.item_name} × {b.qty}
-                  </h2>
-                  {tools(b.id, "shopping_list")}
-                </header>
-                <small>{b.notes}</small>
+      <Selection
+        actions={(ids, clear) => {
+          const update = (op: Parameters<typeof batch>[2]) =>
+            run(async () => {
+              await batch(s, ids, op);
+              clear();
+            });
+          if (page === 3)
+            return (
+              <>
+                <button
+                  className="combine"
+                  onClick={() => open({ kind: "הזמנה", shoppingIds: ids })}
+                >
+                  המרה להזמנה אחת
+                </button>
                 <select
-                  aria-label="מצב קנייה"
-                  value={b.status}
+                  aria-label="עדכון מצב הקניות"
+                  value=""
                   onChange={(e) =>
-                    run(() =>
-                      save(
-                        "shopping_list",
-                        {
-                          ...b,
-                          status: e.target.value as keyof typeof shoppingStatus,
-                        },
-                        b,
-                      ),
-                    )
+                    update({
+                      key: "shopping_list",
+                      status: e.target.value as keyof typeof shoppingStatus,
+                    })
                   }
                 >
+                  <option disabled value="">
+                    שינוי מצב
+                  </option>
                   <Options map={shoppingStatus} />
                 </select>
-                <div className="actions">
-                  {b.linked_product_id ? (
-                    <em>בקטלוג</em>
-                  ) : (
-                    <button onClick={() => run(() => convert(b))}>
-                      הוספה לקטלוג
-                    </button>
-                  )}
-                  <button onClick={() => open({ kind: "הזמנה", uid: b.id })}>
-                    המרה להזמנה
-                  </button>
-                </div>
-              </article>
-            ))}
-        </Cards>
-      )}
-      {page === 4 && (
-        <Cards>
-          {s.tickets
-            .filter(
-              (t) =>
-                match(
-                  t.title,
-                  t.location,
-                  t.description,
-                  supplier(t.assigned_supplier_id),
-                ) &&
-                (!filter ||
-                  filter === t.status ||
-                  (filter === "active" && active.includes(t)) ||
-                  (filter === "urgent" && urgent.includes(t))),
+              </>
+            );
+          if (
+            page === 2 &&
+            ids.every((id) =>
+              s.orders.some((o) => o.id === id && o.status === "draft"),
             )
-            .sort(
-              (a, b) => Number(urgent.includes(b)) - Number(urgent.includes(a)),
-            )
-            .map((t) => (
-              <article key={t.id}>
-                <header>
-                  <h2>{t.title}</h2>
-                  {tools(t.id, "tickets")}
-                </header>
-                <small>
-                  {t.location} · {supplier(t.assigned_supplier_id)}
-                </small>
-                <p>{t.description}</p>
-                <em className={t.priority === "urgent" ? "red" : ""}>
-                  {priorities[t.priority]}
-                </em>
-                <select
-                  aria-label="מצב תקלה"
-                  value={t.status}
-                  onChange={(e) =>
-                    run(() =>
-                      save(
-                        "tickets",
-                        {
-                          ...t,
-                          status: e.target.value as keyof typeof stages,
-                          updated_at: now(),
-                        },
-                        t,
-                      ),
-                    )
+          )
+            return (
+              <button
+                onClick={() => update({ key: "orders", status: "ordered" })}
+              >
+                סימון כהוזמן
+              </button>
+            );
+          if (page === 4)
+            return (
+              <select
+                aria-label="עדכון מצב התקלות"
+                value=""
+                onChange={(e) =>
+                  update({
+                    key: "tickets",
+                    status: e.target.value as keyof typeof stages,
+                  })
+                }
+              >
+                <option value="" disabled>
+                  שינוי מצב
+                </option>
+                <Options map={stages} />
+              </select>
+            );
+          if (page === 6) {
+            const items = s.products.filter(
+              (p) =>
+                ids.includes(p.preferred_supplier_id || "") ||
+                ids.includes(p.backup_supplier_id || ""),
+            );
+            return (
+              <button
+                disabled={!items.length}
+                onClick={() =>
+                  editProducts({ items, title: "מוצרי הספקים שנבחרו" })
+                }
+              >
+                עריכת מוצרים ({items.length})
+              </button>
+            );
+          }
+          return null;
+        }}
+      >
+        {page === 2 && (
+          <Cards>
+            {s.orders
+              .filter(
+                (o) =>
+                  match(
+                    supplier(o.supplier_id),
+                    o.notes,
+                    ...items(o.id).map((i) => i.name),
+                  ) &&
+                  (!filter ||
+                    filter === o.status ||
+                    (filter === "late" && late.includes(o)) ||
+                    (filter === "today" && today.includes(o))),
+              )
+              .sort(
+                (a, b) =>
+                  Number(pending.includes(b)) - Number(pending.includes(a)) ||
+                  b.created_at!.localeCompare(a.created_at!),
+              )
+              .map((o) => (
+                <article
+                  key={o.id}
+                  data-pick={o.id}
+                  data-summary={
+                    supplier(o.supplier_id) +
+                    " · " +
+                    items(o.id)
+                      .map((i) => i.name + " × " + i.qty_ordered)
+                      .join(", ")
                   }
                 >
-                  <Options map={stages} />
-                </select>
-              </article>
-            ))}
-        </Cards>
-      )}
-      {page === 6 && (
-        <Cards>
-          {s.suppliers
-            .filter(
-              (v) =>
-                match(v.name, v.category, v.phone) &&
-                (!filter || filter === v.type),
-            )
-            .map((v) => {
-              const items = s.products.filter(
-                (p) =>
-                  p.preferred_supplier_id === v.id ||
-                  p.backup_supplier_id === v.id,
-              );
-              const r = sc.find((x) => x.supplier_id === v.id)!;
-              return (
-                <article key={v.id}>
                   <header>
-                    <h2>{v.name}</h2>
-                    {tools(v.id, "suppliers")}
+                    <h2>{supplier(o.supplier_id)}</h2>
+                    <em className={late.includes(o) ? "red" : ""}>
+                      {late.includes(o) && "באיחור · "}
+                      {orderStatus[o.status]}
+                    </em>
                   </header>
                   <small>
-                    {kinds[v.type]} · {v.category}
+                    אספקה {dateLabel(o.expected_date)} ·{" "}
+                    {o.total_amount == null
+                      ? "מחיר לא צוין"
+                      : "₪" + o.total_amount}{" "}
+                    · #{o.id.slice(0, 4)}
                   </small>
-                  <a href={"tel:" + v.phone}>{v.phone}</a>{" "}
-                  <a href={"mailto:" + v.email}>{v.email}</a>
-                  <div className="supplierinfo">
-                    <div>
-                      <span>
-                        סוכן · {v.agent_name || "לא הוגדר"}{" "}
-                        {v.agent_phone && (
-                          <a dir="ltr" href={"tel:" + v.agent_phone}>
-                            {v.agent_phone}
-                          </a>
-                        )}
-                      </span>
-                      <button
-                        onClick={() => open({ kind: "עריכת סוכן", uid: v.id })}
-                      >
-                        <Pencil />
-                        עריכת סוכן
-                      </button>
-                    </div>
-                    <div>
-                      <span>
-                        מינימום הזמנה ·{" "}
-                        {v.minimum_order == null
-                          ? "לא הוגדר"
-                          : v.minimum_order.toLocaleString("he-IL") + " ₪"}
-                      </span>
+                  {items(o.id).map((i) => (
+                    <p key={i.id}>
+                      {i.name} · התקבלו {i.qty_received} מתוך {i.qty_ordered}
+                    </p>
+                  ))}
+                  <small>{o.notes}</small>
+                  {o.invoice_image_url && (
+                    <details>
+                      <summary>חשבונית</summary>
+                      <img alt="חשבונית" src={o.invoice_image_url} />
+                    </details>
+                  )}
+                  {s.receiving_reviews
+                    .filter((r) => r.order_id === o.id)
+                    .map((r) => (
+                      <small key={r.id}>
+                        ★ {r.quality_rating} ·{" "}
+                        {r.is_complete ? "מלא" : "חסר או שגוי"} ·{" "}
+                        {r.on_time_status === "on_time" ? "בזמן" : "באיחור"}{" "}
+                        {r.defect_notes}
+                      </small>
+                    ))}
+                  <div className="actions">
+                    {o.status === "draft" && (
                       <button
                         onClick={() =>
-                          open({ kind: "מינימום הזמנה", uid: v.id })
+                          run(() =>
+                            save(
+                              "orders",
+                              { ...o, status: "ordered", updated_at: now() },
+                              o,
+                            ),
+                          )
                         }
                       >
-                        <Pencil />
-                        עריכת מינימום
+                        סימון כהוזמן
                       </button>
-                    </div>
+                    )}
+                    {pending.includes(o) && (
+                      <button
+                        onClick={() => open({ kind: "קליטת סחורה", uid: o.id })}
+                      >
+                        קליטת סחורה
+                      </button>
+                    )}
+                    {(pending.includes(o) || o.status === "draft") && (
+                      <button
+                        onClick={() => open({ kind: "ביטול הזמנה", uid: o.id })}
+                      >
+                        ביטול הזמנה
+                      </button>
+                    )}
                   </div>
-                  {!!items.length && (
-                    <button
-                      className="supplierproducts"
-                      onClick={() => editProducts({ items, title: v.name })}
-                    >
-                      <Pencil />
-                      עריכת כל מוצרי הספק ({items.length})
-                    </button>
-                  )}
-                  <p>{v.notes}</p>
-                  {r.total_reviews ? (
-                    <>
-                      <p>
-                        ★ {r.avg_quality_rating} מתוך 5 · {r.total_reviews}{" "}
-                        דירוגים
-                      </p>
-                      <small>
-                        אספקה מלאה {r.completeness_pct}% · בזמן {r.on_time_pct}%
-                      </small>
-                      {(r.avg_quality_rating! < 3.5 ||
-                        r.completeness_pct < 80 ||
-                        r.on_time_pct < 80) && (
-                        <em className="red">דרוש מעקב</em>
-                      )}
-                    </>
-                  ) : (
-                    <small>טרם דורג</small>
-                  )}
                 </article>
-              );
-            })}
-        </Cards>
-      )}
-      {page === 7 && (
-        <Journal
-          logs={s.audit_logs}
-          filter={filter}
-          action={action}
-          query={query}
-          open={open}
-          key={JSON.stringify([filter, action, query])}
-        />
-      )}
+              ))}
+          </Cards>
+        )}
+        {page === 3 && (
+          <Cards>
+            {s.shopping_list
+              .filter(
+                (b) =>
+                  match(b.item_name, b.notes) &&
+                  (!filter || filter === b.status),
+              )
+              .map((b) => (
+                <article
+                  key={b.id}
+                  data-pick={b.id}
+                  data-summary={
+                    b.item_name + " × " + b.qty + " " + (b.notes || "")
+                  }
+                >
+                  <header>
+                    <h2>
+                      {b.item_name} × {b.qty}
+                    </h2>
+                    {tools(b.id, "shopping_list")}
+                  </header>
+                  <small>{b.notes}</small>
+                  <select
+                    aria-label="מצב קנייה"
+                    value={b.status}
+                    onChange={(e) =>
+                      run(() =>
+                        save(
+                          "shopping_list",
+                          {
+                            ...b,
+                            status: e.target
+                              .value as keyof typeof shoppingStatus,
+                          },
+                          b,
+                        ),
+                      )
+                    }
+                  >
+                    <Options map={shoppingStatus} />
+                  </select>
+                  <div className="actions">
+                    {b.linked_product_id ? (
+                      <em>בקטלוג</em>
+                    ) : (
+                      <button onClick={() => run(() => convert(b))}>
+                        הוספה לקטלוג
+                      </button>
+                    )}
+                    <button onClick={() => open({ kind: "הזמנה", uid: b.id })}>
+                      המרה להזמנה
+                    </button>
+                  </div>
+                </article>
+              ))}
+          </Cards>
+        )}
+        {page === 4 && (
+          <Cards>
+            {s.tickets
+              .filter(
+                (t) =>
+                  match(
+                    t.title,
+                    t.location,
+                    t.description,
+                    supplier(t.assigned_supplier_id),
+                  ) &&
+                  (!filter ||
+                    filter === t.status ||
+                    (filter === "active" && active.includes(t)) ||
+                    (filter === "urgent" && urgent.includes(t))),
+              )
+              .sort(
+                (a, b) =>
+                  Number(urgent.includes(b)) - Number(urgent.includes(a)),
+              )
+              .map((t) => (
+                <article
+                  key={t.id}
+                  data-pick={t.id}
+                  data-summary={t.title + " · " + t.location}
+                >
+                  <header>
+                    <h2>{t.title}</h2>
+                    {tools(t.id, "tickets")}
+                  </header>
+                  <small>
+                    {t.location} · {supplier(t.assigned_supplier_id)}
+                  </small>
+                  <p>{t.description}</p>
+                  <em className={t.priority === "urgent" ? "red" : ""}>
+                    {priorities[t.priority]}
+                  </em>
+                  <select
+                    aria-label="מצב תקלה"
+                    value={t.status}
+                    onChange={(e) =>
+                      run(() =>
+                        save(
+                          "tickets",
+                          {
+                            ...t,
+                            status: e.target.value as keyof typeof stages,
+                            updated_at: now(),
+                          },
+                          t,
+                        ),
+                      )
+                    }
+                  >
+                    <Options map={stages} />
+                  </select>
+                </article>
+              ))}
+          </Cards>
+        )}
+        {page === 6 && (
+          <Cards>
+            {s.suppliers
+              .filter(
+                (v) =>
+                  match(v.name, v.category, v.phone) &&
+                  (!filter || filter === v.type),
+              )
+              .map((v) => {
+                const items = s.products.filter(
+                  (p) =>
+                    p.preferred_supplier_id === v.id ||
+                    p.backup_supplier_id === v.id,
+                );
+                const r = sc.find((x) => x.supplier_id === v.id)!;
+                return (
+                  <article
+                    key={v.id}
+                    data-pick={v.id}
+                    data-summary={v.name + " " + (v.phone || "")}
+                  >
+                    <header>
+                      <h2>{v.name}</h2>
+                      {tools(v.id, "suppliers")}
+                    </header>
+                    <small>
+                      {kinds[v.type]} · {v.category}
+                    </small>
+                    <a href={"tel:" + v.phone}>{v.phone}</a>{" "}
+                    <a href={"mailto:" + v.email}>{v.email}</a>
+                    <div className="supplierinfo">
+                      <div>
+                        <span>
+                          סוכן · {v.agent_name || "לא הוגדר"}{" "}
+                          {v.agent_phone && (
+                            <a dir="ltr" href={"tel:" + v.agent_phone}>
+                              {v.agent_phone}
+                            </a>
+                          )}
+                        </span>
+                        <button
+                          onClick={() =>
+                            open({ kind: "עריכת סוכן", uid: v.id })
+                          }
+                        >
+                          <Pencil />
+                          עריכת סוכן
+                        </button>
+                      </div>
+                      <div>
+                        <span>
+                          מינימום הזמנה ·{" "}
+                          {v.minimum_order == null
+                            ? "לא הוגדר"
+                            : v.minimum_order.toLocaleString("he-IL") + " ₪"}
+                        </span>
+                        <button
+                          onClick={() =>
+                            open({ kind: "מינימום הזמנה", uid: v.id })
+                          }
+                        >
+                          <Pencil />
+                          עריכת מינימום
+                        </button>
+                      </div>
+                    </div>
+                    {!!items.length && (
+                      <button
+                        className="supplierproducts"
+                        onClick={() => editProducts({ items, title: v.name })}
+                      >
+                        <Pencil />
+                        עריכת כל מוצרי הספק ({items.length})
+                      </button>
+                    )}
+                    <p>{v.notes}</p>
+                    {r.total_reviews ? (
+                      <>
+                        <p>
+                          ★ {r.avg_quality_rating} מתוך 5 · {r.total_reviews}{" "}
+                          דירוגים
+                        </p>
+                        <small>
+                          אספקה מלאה {r.completeness_pct}% · בזמן{" "}
+                          {r.on_time_pct}%
+                        </small>
+                        {(r.avg_quality_rating! < 3.5 ||
+                          r.completeness_pct < 80 ||
+                          r.on_time_pct < 80) && (
+                          <em className="red">דרוש מעקב</em>
+                        )}
+                      </>
+                    ) : (
+                      <small>טרם דורג</small>
+                    )}
+                  </article>
+                );
+              })}
+          </Cards>
+        )}
+        {page === 7 && (
+          <Journal
+            logs={s.audit_logs}
+            filter={filter}
+            action={action}
+            query={query}
+            open={open}
+            key={JSON.stringify([filter, action, query])}
+          />
+        )}
+      </Selection>
     </>
   );
 }
@@ -520,7 +637,11 @@ function Journal({
       {rows.slice(0, limit).map(({ l, subject, day }, i) => (
         <div key={l.id}>
           {day !== rows[i - 1]?.day && <h3>{day}</h3>}
-          <div className="logline">
+          <div
+            className="logline"
+            data-pick={l.id}
+            data-summary={day + " · " + l.action + " " + subject}
+          >
             <time>
               {new Date(l.created_at!).toLocaleTimeString("he-IL", {
                 hour: "2-digit",

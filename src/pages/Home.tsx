@@ -1,3 +1,4 @@
+import Selection from "../components/Selection";
 import {
   Boxes,
   Truck,
@@ -80,91 +81,96 @@ export default function Home({ s, go, open }: Props) {
           </button>
         ))}
       </div>
-      <div className="panels">
-        {panel(
-          "תקלות לטיפול",
-          4,
-          [...urgent, ...active.filter((t) => t.priority !== "urgent")]
-            .slice(0, 4)
-            .map((t) => (
+      <Selection>
+        <div className="panels">
+          {panel(
+            "תקלות לטיפול",
+            4,
+            [...urgent, ...active.filter((t) => t.priority !== "urgent")]
+              .slice(0, 4)
+              .map((t) => (
+                <button
+                  className="row"
+                  key={t.id}
+                  data-pick={t.id}
+                  onClick={() => open({ kind: "תקלה", uid: t.id })}
+                >
+                  <span className={"dot " + t.priority} />
+                  <div>
+                    {t.title}
+                    <small>
+                      <MapPin />
+                      {t.location}
+                    </small>
+                  </div>
+                  <em className={t.priority === "urgent" ? "red" : ""}>
+                    {t.priority === "urgent" ? "דחוף" : stages[t.status]}
+                  </em>
+                </button>
+              )),
+            "active",
+          )}
+          {panel(
+            "מלאי מתחת למינימום",
+            1,
+            low.slice(0, 4).map((p) => (
               <button
                 className="row"
-                key={t.id}
-                onClick={() => open({ kind: "תקלה", uid: t.id })}
+                key={p.id}
+                data-pick={p.id}
+                onClick={() => open({ kind: "עדכון מלאי", uid: p.id })}
               >
-                <span className={"dot " + t.priority} />
+                <span className="box">
+                  <Package />
+                </span>
                 <div>
-                  {t.title}
+                  {p.name}
                   <small>
-                    <MapPin />
-                    {t.location}
+                    {p.category} · מינימום {p.min_qty} {p.unit}
                   </small>
                 </div>
-                <em className={t.priority === "urgent" ? "red" : ""}>
-                  {t.priority === "urgent" ? "דחוף" : stages[t.status]}
-                </em>
+                <div className="stock">
+                  {p.current_qty} {p.unit}
+                  <progress value={p.current_qty} max={p.min_qty} />
+                </div>
               </button>
             )),
-          "active",
-        )}
-        {panel(
-          "מלאי מתחת למינימום",
-          1,
-          low.slice(0, 4).map((p) => (
-            <button
-              className="row"
-              key={p.id}
-              onClick={() => open({ kind: "עדכון מלאי", uid: p.id })}
-            >
-              <span className="box">
-                <Package />
-              </span>
-              <div>
-                {p.name}
-                <small>
-                  {p.category} · מינימום {p.min_qty} {p.unit}
-                </small>
-              </div>
-              <div className="stock">
-                {p.current_qty} {p.unit}
-                <progress value={p.current_qty} max={p.min_qty} />
-              </div>
-            </button>
-          )),
-          "low",
-        )}
-        {panel(
-          "אספקות להיום ובאיחור",
-          2,
-          [...late, ...today].map((o) => (
-            <button
-              className="row"
-              key={o.id}
-              onClick={() => open({ kind: "קליטת סחורה", uid: o.id })}
-            >
-              <Truck />
-              <div>
-                {s.suppliers.find((x) => x.id === o.supplier_id)?.name}
-                <small>
-                  {s.order_items
-                    .filter((i) => i.order_id === o.id)
-                    .map(
-                      (i) =>
-                        s.products.find((p) => p.id === i.product_id)?.name ||
-                        i.free_text_name,
-                    )
-                    .join(", ")}
-                </small>
-              </div>
-              <em className={late.includes(o) ? "red" : ""}>
-                {late.includes(o) ? "באיחור · " : ""}
-                {dateLabel(o.expected_date)}
-              </em>
-              <ChevronLeft />
-            </button>
-          )),
-        )}
-      </div>
+            "low",
+          )}
+          {panel(
+            "אספקות להיום ובאיחור",
+            2,
+            [...late, ...today].map((o) => (
+              <button
+                className="row"
+                key={o.id}
+                data-pick={o.id}
+                onClick={() => open({ kind: "קליטת סחורה", uid: o.id })}
+              >
+                <Truck />
+                <div>
+                  {s.suppliers.find((x) => x.id === o.supplier_id)?.name}
+                  <small>
+                    {s.order_items
+                      .filter((i) => i.order_id === o.id)
+                      .map(
+                        (i) =>
+                          s.products.find((p) => p.id === i.product_id)?.name ||
+                          i.free_text_name,
+                      )
+                      .join(", ")}
+                  </small>
+                </div>
+                <em className={late.includes(o) ? "red" : ""}>
+                  {late.includes(o) ? "באיחור · " : ""}
+                  {dateLabel(o.expected_date)}
+                </em>
+                <ChevronLeft />
+              </button>
+            )),
+          )}
+        </div>
+      </Selection>
     </>
   );
 }

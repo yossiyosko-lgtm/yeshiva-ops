@@ -57,6 +57,7 @@ export type Edit = {
     | "שחזור"
     | "ביטול הזמנה";
   uid?: string;
+  shoppingIds?: string[];
   source?: string;
   draftSize?: string;
   draftName?: string;
@@ -163,10 +164,23 @@ export default function Editor({
     t = s.tickets.find((x) => x.id === uid),
     b = s.shopping_list.find((x) => x.id === uid),
     c = s.checklist_templates.find((x) => x.id === uid);
+  const sources = edit.shoppingIds
+    ? s.shopping_list.filter((row) => edit.shoppingIds!.includes(row.id))
+    : b
+      ? [b]
+      : [];
   const [selected, select] = useState(uid || ""),
-    [lines, setLines] = useState([
-      { id: 1, p: p?.id || b?.linked_product_id || "" },
-    ]);
+    [lines, setLines] = useState<
+      { id: number; p: string; source?: Tables["shopping_list"] }[]
+    >(() =>
+      sources.length
+        ? sources.map((source, i) => ({
+            id: i + 1,
+            p: source.linked_product_id || "",
+            source,
+          }))
+        : [{ id: 1, p: p?.id || "" }],
+    );
   const o = live.orders.find((x) => x.id === selected),
     pending = summary(live).pending;
   const suppliers = Object.fromEntries(
@@ -211,7 +225,12 @@ export default function Editor({
         : k === "תקלה"
           ? t?.description
           : k === "פריט לקניות" || k === "הזמנה"
-            ? b?.notes
+            ? edit.shoppingIds
+              ? sources
+                  .filter((x) => x.notes)
+                  .map((x) => x.item_name + " · " + x.notes)
+                  .join("\n")
+              : b?.notes
             : "";
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -355,6 +374,10 @@ export default function Editor({
           );
           break;
         case "הזמנה":
+          check(
+            !edit.shoppingIds || edit.shoppingIds.length === sources.length,
+            "אחד הפריטים כבר אינו ברשימה",
+          );
           await order(
             required("supplier"),
             str("date") || null,
@@ -367,7 +390,7 @@ export default function Editor({
             })),
             f.has("draft"),
             await photo(f),
-            b?.id,
+            lines.flatMap((l) => (l.source ? [l.source] : [])),
           );
           break;
         case "קליטת סחורה":
@@ -715,6 +738,7 @@ export default function Editor({
             />
             {lines.map((l) => (
               <fieldset key={l.id}>
+                {l.source && <legend>{l.source.item_name}</legend>}
                 <label>
                   פריט
                   <CreateSelect
@@ -735,7 +759,7 @@ export default function Editor({
                   <Field
                     name={"name" + l.id}
                     label="שם הפריט"
-                    value={l.id === 1 ? b?.item_name : ""}
+                    value={l.source?.item_name || ""}
                   />
                 )}
                 <div className="pair">
@@ -746,7 +770,7 @@ export default function Editor({
                     type="number"
                     label="כמות"
                     min={0.001}
-                    value={l.id === 1 ? (b?.qty ?? 1) : 1}
+                    value={l.source?.qty ?? 1}
                   />
                   <Field
                     key={"price" + l.p}
@@ -782,7 +806,11 @@ export default function Editor({
               <input type="checkbox" name="draft" />
               שמירה כטיוטה
             </label>
-            {b && <small>הפריט יעבור מרשימת הקניות להזמנות.</small>}
+            {!!sources.length && (
+              <small>
+                רק השורות שנשארו בהזמנה יוסרו מרשימת הקניות לאחר השמירה.
+              </small>
+            )}
           </>
         )}
         {k === "קליטת סחורה" && (

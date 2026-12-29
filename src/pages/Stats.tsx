@@ -1,3 +1,4 @@
+import Selection from "../components/Selection";
 import { useMemo, useState } from "react";
 import { Download, CalendarDays } from "lucide-react";
 import { day } from "../services/ops";
@@ -73,16 +74,18 @@ export default function Stats({ s, open }: Props) {
       r.p.unit,
       Math.max(max.get(r.p.unit) || 0, Math.abs(r[metric] || 0)),
     );
-  function download() {
+  function download(ids?: string[]) {
     const csv = [
       ["מוצר", "קטגוריה", "יחידה", "מלאי נוכחי", ...Object.values(labels)],
-      ...rows.map((r) => [
-        r.p.name,
-        r.p.category,
-        r.p.unit,
-        r.p.current_qty,
-        ...keys.map((k) => r[k]),
-      ]),
+      ...rows
+        .filter((r) => !ids || ids.includes(r.p.id))
+        .map((r) => [
+          r.p.name,
+          r.p.category,
+          r.p.unit,
+          r.p.current_qty,
+          ...keys.map((k) => r[k]),
+        ]),
     ]
       .map((row) =>
         row
@@ -222,7 +225,7 @@ export default function Stats({ s, open }: Props) {
                   ))}
                 </select>
               </label>
-              <button onClick={download} disabled={!rows.length}>
+              <button onClick={() => download()} disabled={!rows.length}>
                 <Download />
                 CSV
               </button>
@@ -231,64 +234,79 @@ export default function Stats({ s, open }: Props) {
               לחצו על מוצר לפירוט · הפסים יחסיים לשיא באותה יחידת מידה
             </small>
             {!rows.length && <p>אין מוצרים מתאימים</p>}
-            {rows.map((r) => (
-              <details key={r.p.id} className="statrow">
-                <summary>
-                  <span>
-                    {r.p.name}
-                    <small>
-                      כעת {fmt(r.p.current_qty)} {r.p.unit}
-                    </small>
-                  </span>
-                  <i>
-                    <i
-                      style={{
-                        width:
-                          (100 * Math.abs(r[metric] || 0)) /
-                            (max.get(r.p.unit) || 1) +
-                          "%",
-                      }}
-                    />
-                  </i>
-                  <b>
-                    {fmt(r[metric])}{" "}
-                    {r[metric] === null
-                      ? ""
-                      : metric === "cover"
-                        ? "ימים"
-                        : metric === "value"
-                          ? "₪"
-                          : metric === "zeros"
-                            ? "פעמים"
-                            : r.p.unit}
-                  </b>
-                </summary>
-                <div className="statnumbers">
-                  {keys.map((k) => (
-                    <div key={k}>
-                      <small>{labels[k]}</small>
-                      <b>{fmt(r[k])}</b>
-                    </div>
-                  ))}
-                </div>
-                <button onClick={() => open({ kind: "הזמנה", uid: r.p.id })}>
-                  הזמנת {r.p.name}
+            <Selection
+              actions={(ids) => (
+                <button onClick={() => download(ids)}>
+                  ייצוא הבחירה ל־CSV
                 </button>
-                {!r.events.length ? (
-                  <p>לא נרשמו תנועות בתקופה</p>
-                ) : (
-                  <ul>
-                    {r.events.map((m) => (
-                      <li key={m.id}>
-                        {new Date(m.created_at!).toLocaleString("he-IL")} ·{" "}
-                        {types[m.movement_type]} <bdi>{fmt(m.qty_delta)}</bdi>{" "}
-                        {r.p.unit} · {m.reason}
-                      </li>
+              )}
+            >
+              {rows.map((r) => (
+                <details
+                  key={r.p.id}
+                  className="statrow"
+                  data-pick={r.p.id}
+                  data-summary={
+                    r.p.name + " · " + labels[metric] + " " + fmt(r[metric])
+                  }
+                >
+                  <summary>
+                    <span>
+                      {r.p.name}
+                      <small>
+                        כעת {fmt(r.p.current_qty)} {r.p.unit}
+                      </small>
+                    </span>
+                    <i>
+                      <i
+                        style={{
+                          width:
+                            (100 * Math.abs(r[metric] || 0)) /
+                              (max.get(r.p.unit) || 1) +
+                            "%",
+                        }}
+                      />
+                    </i>
+                    <b>
+                      {fmt(r[metric])}{" "}
+                      {r[metric] === null
+                        ? ""
+                        : metric === "cover"
+                          ? "ימים"
+                          : metric === "value"
+                            ? "₪"
+                            : metric === "zeros"
+                              ? "פעמים"
+                              : r.p.unit}
+                    </b>
+                  </summary>
+                  <div className="statnumbers">
+                    {keys.map((k) => (
+                      <div key={k}>
+                        <small>{labels[k]}</small>
+                        <b>{fmt(r[k])}</b>
+                      </div>
                     ))}
-                  </ul>
-                )}
-              </details>
-            ))}
+                  </div>
+                  <button onClick={() => open({ kind: "הזמנה", uid: r.p.id })}>
+                    הזמנת {r.p.name}
+                  </button>
+                  {!r.events.length ? (
+                    <p>לא נרשמו תנועות בתקופה</p>
+                  ) : (
+                    <ul>
+                      {r.events.map((m) => (
+                        <li key={m.id}>
+                          {new Date(m.created_at!).toLocaleString("he-IL")} ·{" "}
+                          {types[m.movement_type]} <bdi>{fmt(m.qty_delta)}</bdi>{" "}
+                          {r.p.unit} · {m.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              ))}
+            </Selection>
             <small>
               הדוח מבוסס על תנועות מתועדות ומוצרים קיימים. נגמר נספר במעבר מכמות
               חיובית לאפס. צריכה כוללת הפחתות ידניות בלבד. ימי מלאי מחושבים לפי

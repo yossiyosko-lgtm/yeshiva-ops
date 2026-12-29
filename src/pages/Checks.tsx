@@ -1,3 +1,4 @@
+import Selection from "../components/Selection";
 import { useState } from "react";
 import {
   Folder,
@@ -6,7 +7,6 @@ import {
   ClipboardCheck,
   Plus,
   ArrowUp,
-  X,
   Search,
 } from "lucide-react";
 import { Popup } from "./Inventory";
@@ -237,124 +237,144 @@ export default function Checks({
           ))}
         </div>
       )}
-      {!!selected.length && (
-        <div className="selection">
-          {selected.length} נבחרו
-          <button
-            onClick={() => edit(lists.find((c) => selected.includes(c.id)))}
-          >
+      <Selection
+        value={selected}
+        onChange={pick}
+        explorer
+        actions={(ids) => (
+          <button onClick={() => edit(lists.find((c) => ids.includes(c.id)))}>
             העברה לתיקייה
           </button>
-          <button onClick={() => pick([])}>
-            <X />
-          </button>
-        </div>
-      )}
-      <article className="filelist">
-        {visible.map((c) => (
-          <div
-            key={c.id}
-            className={
-              "productrow " + (selected.includes(c.id) ? "picked" : "")
-            }
-            {...events(c)}
-          >
-            <input
-              type="checkbox"
-              aria-label={"בחירת " + c.title}
-              checked={selected.includes(c.id)}
-              onChange={(e) =>
-                pick(
-                  e.target.checked
-                    ? [...selected, c.id]
-                    : selected.filter((id) => id !== c.id),
-                )
+        )}
+      >
+        <article className="filelist">
+          {visible.map((c) => (
+            <div
+              key={c.id}
+              className={
+                "productrow " + (selected.includes(c.id) ? "picked" : "")
               }
-            />
-            <button
-              className="filename"
-              onClick={() => open({ kind: "תבנית", uid: c.id })}
+              {...events(c)}
+              data-pick={c.id}
+              data-summary={c.title}
             >
-              <span className="pkg">
-                <ClipboardCheck />
-              </span>
-              <span>
-                {c.title}
-                <small>{c.items.length} סעיפים</small>
-              </span>
-            </button>
-            <button
-              className="primary"
-              data-action=""
-              onClick={() => launch(c)}
-            >
-              התחלת בדיקה
-            </button>
-            {dots(c)}
-          </div>
-        ))}
-        {!visible.length && <p>אין תבניות בתיקייה זו</p>}
-      </article>
-      <h2>בדיקות ושיחות · {runs.length}</h2>
-      {runs.map((r) => (
-        <article className="checkrun" key={r.id}>
-          <header>
-            <h2>{r.title}</h2>
-            <em>{r.status === "completed" ? "הושלם" : "בתהליך"}</em>
-          </header>
-          <small>
-            {new Date(r.started_at!).toLocaleString("he-IL")} ·{" "}
-            {r.completed_items.filter((x) => x.done).length} מתוך{" "}
-            {r.completed_items.length}
-          </small>
-          {r.completed_items.map((x, i) => (
-            <div key={i}>
-              <header className="task">
-                <label className="inline">
-                  <input
-                    type="checkbox"
-                    checked={x.done}
-                    onChange={() => run(() => toggle(r.id, i))}
-                  />
-                  {x.label}
-                </label>
-                <button onClick={() => open({ kind: "תקלה", source: x.label })}>
-                  פתח תקלה מסעיף זה
-                </button>
-              </header>
-              <textarea
-                key={x.answer}
-                rows={1}
-                aria-label={"תשובה " + x.label}
-                placeholder="תשובה או הערה…"
-                defaultValue={x.answer}
-                onBlur={(e) => {
-                  const value = e.target.value;
-                  if (value !== (x.answer || ""))
-                    run(() =>
-                      change(
-                        "checklist_runs",
-                        r.id,
-                        "שמירת תשובה",
-                        (state) => {
-                          const item = state.checklist_runs.find(
-                            (y) => y.id === r.id,
-                          )?.completed_items[i];
-                          check(
-                            item && item.answer === x.answer,
-                            "התשובה השתנתה",
-                          );
-                          item.answer = value;
-                        },
-                        r.title,
-                      ),
-                    );
-                }}
+              <input
+                type="checkbox"
+                aria-label={"בחירת " + c.title}
+                checked={selected.includes(c.id)}
+                onChange={(e) =>
+                  pick(
+                    e.target.checked
+                      ? [...selected, c.id]
+                      : selected.filter((id) => id !== c.id),
+                  )
+                }
               />
+              <button
+                className="filename"
+                onClick={() =>
+                  selected.length
+                    ? pick(
+                        selected.includes(c.id)
+                          ? selected.filter((id) => id !== c.id)
+                          : [...selected, c.id],
+                      )
+                    : open({ kind: "תבנית", uid: c.id })
+                }
+              >
+                <span className="pkg">
+                  <ClipboardCheck />
+                </span>
+                <span>
+                  {c.title}
+                  <small>{c.items.length} סעיפים</small>
+                </span>
+              </button>
+              <button
+                className="primary"
+                data-action=""
+                onClick={() => launch(c)}
+              >
+                התחלת בדיקה
+              </button>
+              {dots(c)}
             </div>
           ))}
+          {!visible.length && <p>אין תבניות בתיקייה זו</p>}
         </article>
-      ))}
+      </Selection>
+      <h2>בדיקות ושיחות · {runs.length}</h2>
+      <Selection>
+        {runs.map((r) => (
+          <article
+            className="checkrun"
+            key={r.id}
+            data-pick={r.id}
+            data-summary={[
+              r.title,
+              ...r.completed_items.map((x) => x.label + " " + (x.answer || "")),
+            ].join("\n")}
+          >
+            <header>
+              <h2>{r.title}</h2>
+              <em>{r.status === "completed" ? "הושלם" : "בתהליך"}</em>
+            </header>
+            <small>
+              {new Date(r.started_at!).toLocaleString("he-IL")} ·{" "}
+              {r.completed_items.filter((x) => x.done).length} מתוך{" "}
+              {r.completed_items.length}
+            </small>
+            {r.completed_items.map((x, i) => (
+              <div key={i}>
+                <header className="task">
+                  <label className="inline">
+                    <input
+                      type="checkbox"
+                      checked={x.done}
+                      onChange={() => run(() => toggle(r.id, i))}
+                    />
+                    {x.label}
+                  </label>
+                  <button
+                    onClick={() => open({ kind: "תקלה", source: x.label })}
+                  >
+                    פתח תקלה מסעיף זה
+                  </button>
+                </header>
+                <textarea
+                  key={x.answer}
+                  rows={1}
+                  aria-label={"תשובה " + x.label}
+                  placeholder="תשובה או הערה…"
+                  defaultValue={x.answer}
+                  onBlur={(e) => {
+                    const value = e.target.value;
+                    if (value !== (x.answer || ""))
+                      run(() =>
+                        change(
+                          "checklist_runs",
+                          r.id,
+                          "שמירת תשובה",
+                          (state) => {
+                            const item = state.checklist_runs.find(
+                              (y) => y.id === r.id,
+                            )?.completed_items[i];
+                            check(
+                              item && item.answer === x.answer,
+                              "התשובה השתנתה",
+                            );
+                            item.answer = value;
+                          },
+                          r.title,
+                        ),
+                      );
+                  }}
+                />
+              </div>
+            ))}
+          </article>
+        ))}
+      </Selection>{" "}
       {adding && (
         <QuickAdd
           kind="checklist"
@@ -367,6 +387,11 @@ export default function Checks({
         <Popup x={menu.x} y={menu.y} close={() => context(undefined)}>
           <h2>{name(m)}</h2>
           <div className="menuitems" onClick={() => context(undefined)}>
+            {"title" in m && (
+              <button onClick={() => pick([...new Set([...selected, m.id])])}>
+                סימון כמה רשימות
+              </button>
+            )}
             {"title" in m ? (
               <>
                 <button onClick={() => launch(m)}>התחלת בדיקה</button>

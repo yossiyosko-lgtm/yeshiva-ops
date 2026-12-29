@@ -32,6 +32,9 @@ try {
   await click("הזמנות");
   const order = p.locator(".cards article").filter({ hasText: "סוכר" });
   await order.getByRole("button", { name: "קליטת סחורה" }).click();
+  await p.locator("dialog .haspacks > b").filter({ hasText: "סוכר" }).waitFor();
+  await p.waitForTimeout(450);
+  await p.screenshot({ path: "../../work/receipt-label.png" });
   await click("קרטונים");
   await click("הוספת קרטון 24");
   await click("הצבת הכמות");

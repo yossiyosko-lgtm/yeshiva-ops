@@ -1523,8 +1523,14 @@ input[inputmode="numeric"] {
 .haspacks .inlinepacks {
   display: contents;
 }
-.haspacks .boxcalc span,
 .haspacks > b {
+  display: block;
+  color: #352675;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  padding: 3px 5px;
+}
+.haspacks .boxcalc span {
   display: none;
 }
 .haspacks label {
@@ -2002,4 +2008,79 @@ select option[value="+"] {
 }
 aside:has(.switch) {
   overflow-y: auto;
+}
+.batchscope {
+  display: contents;
+}
+.batchscope [data-pick] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y pinch-zoom;
+  scroll-margin-block: 125px;
+}
+.batchscope [data-pick] :is(input, textarea) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.batchscope .batchpicked {
+  outline: 2px solid #497bea;
+  outline-offset: -2px;
+  background: #eef4ff !important;
+  border-radius: 16px;
+}
+.batchscope .marquee,
+.explorer .marquee {
+  background: #448bff24;
+  border-color: #3981f8;
+}
+.batchbar {
+  position: sticky;
+  top: 74px;
+  z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  background: #292651;
+  color: white;
+  border-radius: 20px;
+  box-shadow: 0 5px 20px #26215e20;
+  margin-block: 10px;
+  grid-column: 1/-1;
+}
+.batchbar button,
+.batchbar select {
+  border: none;
+  border-radius: 14px;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 6px 10px;
+  margin: 0;
+  background: #ffffff20;
+  color: white;
+  width: auto;
+}
+.batchbar .combine {
+  background: #91efda;
+  color: #182947;
+  font-weight: bold;
+}
+.batchbar option {
+  color: #242341;
+  background: white;
+}
+.batchbar svg {
+  width: 16px;
+}
+.batchbar strong {
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .batchbar {
+    top: 60px;
+    gap: 5px;
+    padding: 7px;
+  }
 }

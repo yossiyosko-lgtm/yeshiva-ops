@@ -113,7 +113,7 @@ export function order(
   lines: Line[],
   draft: boolean,
   invoice_image_url: string | null,
-  shopping?: string,
+  shopping?: string | Tables["shopping_list"][],
   uid = id(),
 ) {
   return change(
@@ -142,11 +142,21 @@ export function order(
         received_date: null,
         status: draft ? "draft" : "ordered",
       });
-      if (shopping) {
-        const i = s.shopping_list.findIndex((x) => x.id === shopping);
-        check(i >= 0);
-        s.shopping_list.splice(i, 1);
-      }
+      if (shopping)
+        for (const source of typeof shopping === "string"
+          ? [shopping]
+          : shopping) {
+          const i = s.shopping_list.findIndex(
+            (x) => x.id === (typeof source === "string" ? source : source.id),
+          );
+          check(
+            i >= 0 &&
+              (typeof source === "string" ||
+                JSON.stringify(s.shopping_list[i]) === JSON.stringify(source)),
+            "רשימת הקניות השתנתה. יש לפתוח את ההזמנה מחדש",
+          );
+          s.shopping_list.splice(i, 1);
+        }
     },
     notes,
   );
