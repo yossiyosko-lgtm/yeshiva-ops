@@ -74,6 +74,8 @@ try {
   await p.selectOption("[name=supplier]", { index: 1 });
   await click("שמירה");
   await p.locator("dialog").waitFor({ state: "hidden" });
+  // Dexie's live query can refresh after the editor closes.
+  await cards.nth(1).waitFor({ state: "detached" });
   assert.equal(await cards.count(), 1);
   assert.match(await cards.first().innerText(), /סוכר/);
   await click("הזמנות");

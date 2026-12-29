@@ -23,6 +23,8 @@ import {
   Database,
   StickyNote,
   Bell,
+  Clock3,
+  ChevronLeft,
 } from "lucide-react";
 import type { State } from "../types/database";
 import Editor, { type Edit } from "../components/Editor";
@@ -78,7 +80,24 @@ export default function App({ s }: { s: State }) {
     [toast, msg] = useState(""),
     [alerts, bell] = useState(false);
   const { urgent, late, low } = summary(s);
+  const [direction, travel] = useState(1);
+  useEffect(() => {
+    if (!alerts) return;
+    const dismiss = (e: PointerEvent) => {
+      if (!(e.target as Element).closest(".alerts,.bellToggle")) bell(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") bell(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [alerts]);
   const go = (i: number, f = "") => {
+    travel(i > page ? 1 : -1);
     set(i);
     by(f);
     show(false);
@@ -179,21 +198,40 @@ export default function App({ s }: { s: State }) {
             <span>פתק מהיר</span>
           </button>
           <Install shortcut />
-          <button aria-label="התראות" onClick={() => bell(!alerts)}>
+          <button
+            className="bellToggle"
+            aria-expanded={alerts}
+            aria-label="התראות"
+            onClick={() => bell(!alerts)}
+          >
             <Bell />
             {!!(urgent.length + late.length + low.length) && <i />}
           </button>
           {alerts && (
             <article className="alerts">
+              <header>
+                <h2>מרכז ההתראות</h2>
+                <button aria-label="סגירת התראות" onClick={() => bell(false)}>
+                  <X />
+                </button>
+              </header>
               <button onClick={() => go(4, "urgent")}>
-                {urgent.length}{" "}
-                {urgent.length === 1 ? "תקלה דחופה" : "תקלות דחופות"}
+                <Wrench />
+                <span>
+                  {urgent.length}{" "}
+                  {urgent.length === 1 ? "תקלה דחופה" : "תקלות דחופות"}
+                </span>
+                <ChevronLeft />
               </button>
               <button onClick={() => go(2, "late")}>
-                {late.length} הזמנות באיחור
+                <Clock3 />
+                <span>{late.length} הזמנות באיחור</span>
+                <ChevronLeft />
               </button>
               <button onClick={() => go(1, "low")}>
-                {low.length} מוצרים מתחת לסף
+                <Boxes />
+                <span>{low.length} מוצרים מתחת לסף</span>
+                <ChevronLeft />
               </button>
               {notifications.native && (
                 <button onClick={() => run(() => notifications.enable(s))}>
@@ -203,14 +241,21 @@ export default function App({ s }: { s: State }) {
             </article>
           )}
         </div>
-        <div className="wrap">
-          <header className={page === 0 ? "heading hero" : "heading"}>
+        <div className="wrap" data-screen={page} data-direction={direction}>
+          <header
+            key={"heading-" + page}
+            className={page === 0 ? "heading hero" : "heading"}
+          >
             {page === 0 && <Campus />}
             <div>
               <h1>{pages[page]}</h1>
               <small>
                 {page === 0
-                  ? "תמונת מצב יומית של הישיבה"
+                  ? urgent.length
+                    ? urgent.length === 1
+                      ? "תקלה דחופה אחת לטיפול"
+                      : urgent.length + " תקלות דחופות לטיפול"
+                    : "אין תקלות דחופות כרגע"
                   : page === 1
                     ? "תיקיות, מוצרים וספירות"
                     : page === 7

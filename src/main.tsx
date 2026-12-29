@@ -10,6 +10,7 @@ import { notifications } from "./services/notifications";
 import "@fontsource-variable/heebo";
 import "./style.css";
 import "./refresh.css";
+import "./design.css";
 if (Capacitor.getPlatform() === "android") {
   document.documentElement.classList.add("ops-android");
 }

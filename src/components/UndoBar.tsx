@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Undo2, X } from "lucide-react";
+import { CircleCheck, CircleAlert, Undo2, X } from "lucide-react";
 import { changes, undo } from "../db/localDb";
 import type { Tables } from "../types/database";
 type Log = Tables["audit_logs"];
@@ -25,6 +25,7 @@ function Notice({ log, close }: { log: Log; close: (id: string) => void }) {
   }, [log.id, error]);
   return (
     <div className="undoNotice" role="status">
+      {error ? <CircleAlert /> : <CircleCheck />}
       <span>
         {error ||
           (labels[log.entity_type] || "שינוי") +

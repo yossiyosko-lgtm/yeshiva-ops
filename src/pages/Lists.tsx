@@ -48,6 +48,7 @@ function Cards({ children }: { children: ReactNode[] }) {
     <div className="empty">אין פריטים להצגה</div>
   );
 }
+import Building, { area } from "../components/Building";
 export default function Lists({
   s,
   page,
@@ -59,6 +60,7 @@ export default function Lists({
     items: typeof s.products;
     title: string;
   }>();
+  const [region, selectRegion] = useState("");
   const [query, search] = useState(""),
     [filter, by] = useState(initial),
     [action, what] = useState("");
@@ -103,10 +105,34 @@ export default function Lists({
   if (page === 5) return <Checks s={s} open={open} run={run} />;
   if (page === 1)
     return <Inventory s={s} open={open} run={run} initial={initial} />;
+  const tickets =
+    page === 4
+      ? s.tickets.filter(
+          (t) =>
+            match(
+              t.title,
+              t.location,
+              t.description,
+              supplier(t.assigned_supplier_id),
+            ) &&
+            (!filter ||
+              filter === t.status ||
+              (filter === "active" && active.includes(t)) ||
+              (filter === "urgent" && urgent.includes(t))),
+        )
+      : [];
   const sc = scores(s);
   return (
     <>
       {bulk && <Bulk s={s} {...bulk} close={() => editProducts(undefined)} />}
+      {page === 4 && (
+        <Building
+          tickets={tickets}
+          selected={region}
+          select={selectRegion}
+          add={(draftLocation) => open({ kind: "תקלה", draftLocation })}
+        />
+      )}
       <div className="toolbar">
         <label>
           <Search />
@@ -386,20 +412,8 @@ export default function Lists({
         )}
         {page === 4 && (
           <Cards>
-            {s.tickets
-              .filter(
-                (t) =>
-                  match(
-                    t.title,
-                    t.location,
-                    t.description,
-                    supplier(t.assigned_supplier_id),
-                  ) &&
-                  (!filter ||
-                    filter === t.status ||
-                    (filter === "active" && active.includes(t)) ||
-                    (filter === "urgent" && urgent.includes(t))),
-              )
+            {tickets
+              .filter((t) => !region || area(t.location) === region)
               .sort(
                 (a, b) =>
                   Number(urgent.includes(b)) - Number(urgent.includes(a)),
