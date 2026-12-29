@@ -72,9 +72,7 @@ dialog,
 }
 .dock .selected,
 .panel header button,
-.actions button,
-.levels button[aria-pressed="true"],
-.regions button[aria-pressed="true"] {
+.actions button {
   color: #065d52;
   background: #d4f5e9;
 }
@@ -257,8 +255,7 @@ dialog::backdrop {
   animation: unfold 0.24s var(--ease);
   z-index: 15;
 }
-.alerts header,
-.building header {
+.alerts header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -320,119 +317,6 @@ dialog::backdrop {
   background: #b8f7dc;
   color: #123e42;
 }
-.building {
-  margin-bottom: 18px;
-  padding: 16px 20px;
-}
-.building h2,
-.building header button,
-.mapInfo button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.building h2 svg {
-  color: #038477;
-}
-.building [aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-.levels,
-.regions {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-.levels {
-  margin-block: 10px;
-}
-.levels button,
-.regions button {
-  min-height: 38px;
-  background: #f0f5f4;
-  color: #32565b;
-  padding: 6px 14px;
-  border-radius: 14px;
-}
-.levels button[aria-pressed="true"] {
-  background: #104951;
-  color: white;
-}
-.planBody {
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  background:
-    radial-gradient(#96bfb958 1px, transparent 1px) 0 0/14px 14px,
-    #f1f8f5;
-  border-radius: 18px;
-  gap: 12px;
-}
-.planBody > svg {
-  width: 58%;
-  height: auto;
-  max-height: 278px;
-  stroke: none;
-  animation: rise 0.25s var(--ease);
-  overflow: visible;
-}
-.planBody g {
-  cursor: pointer;
-}
-.planBody path {
-  fill: #fffdf7;
-  stroke: #7ba39e;
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  transition: fill 0.2s;
-}
-.planBody text {
-  fill: #173e45;
-  font-size: 13px;
-  font-weight: 750;
-  pointer-events: none;
-}
-.levels button i {
-  height: 6px;
-  width: 6px;
-  border-radius: 50%;
-  background: #fa835b;
-  display: block;
-}
-.levels button {
-  gap: 5px;
-}
-.planBody path[data-occupied="true"] {
-  fill: #ffe6c4;
-  stroke: #be754a;
-}
-.planBody g:is(:hover, :focus-visible) path {
-  fill: #bdecd9;
-  stroke: #007e73;
-}
-.planBody g[aria-pressed="true"] path {
-  fill: #006e67;
-}
-.planBody circle {
-  fill: #d04b30;
-  stroke: white;
-  stroke-width: 1.5;
-}
-.planBody text.badgeNum,
-.planBody g[aria-pressed="true"] text {
-  fill: white;
-}
-.mapInfo {
-  max-width: 225px;
-  padding: 12px;
-}
-.mapInfo strong {
-  font-size: 21px;
-}
-.mapInfo button,
-.regions {
-  margin-top: 10px;
-}
 .wrap {
   --enter: -14px;
 }
@@ -443,8 +327,7 @@ dialog::backdrop {
   animation: slidePage 0.28s var(--ease);
 }
 .metrics button,
-.quick button,
-.building {
+.quick button {
   animation: rise 0.32s var(--ease) backwards;
 }
 .metrics button:nth-child(2),
@@ -523,35 +406,6 @@ dialog::backdrop {
   }
   .metrics .symbol svg {
     width: 19px;
-  }
-  .building {
-    padding: 12px;
-  }
-  .planBody {
-    display: block;
-  }
-  .planBody > svg {
-    width: 100%;
-  }
-  .mapInfo {
-    max-width: none;
-    text-align: center;
-    padding: 4px 6px 9px;
-  }
-  .mapInfo strong {
-    font-size: 16px;
-  }
-  .mapInfo button {
-    margin: 6px auto 0;
-  }
-  .levels button,
-  .regions button {
-    padding: 6px 9px;
-    font-size: 13px;
-  }
-  .levels button {
-    flex: 1;
-    padding-inline: 3px;
   }
   .tools button {
     padding: 5px;

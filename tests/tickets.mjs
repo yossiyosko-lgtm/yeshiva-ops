@@ -17,30 +17,23 @@ try {
     await p.goto(server.resolvedUrls.local[0]);
     await click("התראות");
     await p.locator(".alerts>button").first().click();
-    await p.locator(".building").waitFor();
+    await p.getByRole("button", { name: "תקלה חדשה", exact: true }).waitFor();
+    assert.equal(await p.locator(".building").count(), 0);
     assert.equal(await p.locator(".heading").count(), 1);
     await p.getByLabel("סינון", { exact: true }).selectOption("");
-    for (const name of ["עליונה", "חצר", "ראשית", "תחתונה"]) {
-      await p.locator(".levels").getByText(name, { exact: true }).click();
-      const box = await p.locator(".planBody svg").first().boundingBox();
-      assert.ok(box.height > 125);
-    }
-    await p.locator(".planBody g").filter({ hasText: "חדר אוכל" }).click();
-    await click("פתיחת תקלה באזור");
-    assert.equal(await p.locator("[name=location]").inputValue(), "חדר האוכל");
-    await p.locator("[name=title]").fill("בדיקת תאורה במפה");
+    await click("תקלה חדשה");
+    await p.locator("[name=location]").fill("חדר האוכל");
+    await p.locator("[name=title]").fill("בדיקת תאורה");
     await click("שמירה");
     await p
       .locator("[data-pick]")
-      .filter({ hasText: "בדיקת תאורה במפה" })
+      .filter({ hasText: "בדיקת תאורה" })
       .waitFor();
-    await click("מזעור");
-    await click("הצגת מפה");
     assert.deepEqual(errors, []);
     console.log(
       "PASS",
       width,
-      "alerts, floor selection, prefilled location, saved filtered issue, collapse",
+      "alerts, ticket list without map, manual location, saved issue",
     );
     await p.close();
   }
