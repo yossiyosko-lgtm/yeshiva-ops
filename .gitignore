@@ -4,3 +4,4 @@ dist/
 android/.gradle/
 **/build/
 local.properties
+/supabase/.temp/

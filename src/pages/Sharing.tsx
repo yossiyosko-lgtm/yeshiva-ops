@@ -1,3 +1,9 @@
+import {
+  cloudEvents,
+  endpoint,
+  owner,
+  sync as cloudSync,
+} from "../services/cloud";
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -31,7 +37,7 @@ import { demo } from "../db/localDb";
 const toggle = <T,>(list: T[], item: T) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-const available = local && !Capacitor.isNativePlatform();
+const available = Boolean(owner()) || (local && !Capacitor.isNativePlatform());
 function Fields({ row }: { row: Row }) {
   return (
     <>
@@ -80,6 +86,15 @@ export function Sharing({ s }: { s: State }) {
         syncing.current = false;
       }
     }
+    if (owner()) {
+      const update = () => list(links());
+      cloudEvents.addEventListener("links", update);
+      window.addEventListener("storage", update);
+      return () => {
+        cloudEvents.removeEventListener("links", update);
+        window.removeEventListener("storage", update);
+      };
+    }
     if (!available) return;
     void sync();
     const t = setInterval(sync, 5000);
@@ -120,6 +135,7 @@ export function Sharing({ s }: { s: State }) {
       <button
         className="shareOpen"
         onClick={() => {
+          if (owner()) void cloudSync();
           set(undefined);
           list(links());
           show(true);
@@ -152,7 +168,16 @@ export function Sharing({ s }: { s: State }) {
               <X />
             </button>
           </header>
-          {available ? (
+          {owner() ? (
+            <small className="localHint">
+              כל מי שמחזיק בקישור יוכל לגשת לבחירה עד לביטולו.
+            </small>
+          ) : !available && endpoint ? (
+            <p>
+              לשיתוף בין מכשירים, עברו לנתוני הישיבה וחברו את המכשיר דרך סנכרון
+              בענן.
+            </p>
+          ) : available ? (
             <small className="localHint">
               סביבה מקומית · הקישורים עובדים במחשב הזה בלבד כשהשרת פעיל.
             </small>
@@ -441,15 +466,27 @@ export function Guest({ token }: { token: string }) {
       version: number;
     }>(),
     [query, search] = useState("");
-  const version = useRef(0);
+  const version = useRef(0),
+    latest = useRef(0);
   async function refresh() {
+    const task = ++latest.current;
     try {
       const res = await request(token, "read");
-      if (res.version < version.current) return;
+      if (task !== latest.current || res.version < version.current) return;
+      if (
+        edit &&
+        !res.data.sections.some((s) =>
+          s.rows.some(
+            (r) => r.key === edit.key && r.allow.includes(edit.field),
+          ),
+        )
+      )
+        choose(undefined);
       version.current = res.version;
       set(res.data);
       fail("");
     } catch {
+      if (task !== latest.current) return;
       set(undefined);
       choose(undefined);
       fail("אין גישה לקישור. ייתכן שהוא בוטל או שהשרת אינו זמין.");
@@ -457,7 +494,12 @@ export function Guest({ token }: { token: string }) {
   }
   useEffect(() => {
     void refresh();
-    const t = setInterval(refresh, 4000);
+    const t = setInterval(
+      () => {
+        if (!document.hidden) void refresh();
+      },
+      token.startsWith("c-") ? 12000 : 4000,
+    );
     window.addEventListener("focus", refresh);
     return () => {
       clearInterval(t);
@@ -535,7 +577,9 @@ export function Guest({ token }: { token: string }) {
                               version: edit.version,
                             });
                             say(
-                              "השינוי נשמר בשיתוף ויועבר לבעל הקישור בחיבור הבא.",
+                              token.startsWith("c-")
+                                ? "השינוי נשמר בישיבה."
+                                : "השינוי נשמר בשיתוף ויועבר לבעל הקישור בחיבור הבא.",
                             );
                             choose(undefined);
                             await refresh();

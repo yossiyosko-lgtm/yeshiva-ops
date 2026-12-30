@@ -1,3 +1,4 @@
+import CloudPanel from "./CloudPanel";
 import { Sharing } from "./Sharing";
 import { Install } from "../components/Install";
 import Stats from "./Stats";
@@ -20,7 +21,6 @@ import {
   Menu,
   X,
   CalendarDays,
-  Database,
   StickyNote,
   Bell,
   Clock3,
@@ -149,10 +149,7 @@ export default function App({ s }: { s: State }) {
           })}
         </nav>
         <Sharing s={s} /> <Install />
-        <div className="bottom">
-          <Database />
-          שמירה מקומית
-        </div>
+        <CloudPanel />
         <button
           className="switch"
           onClick={() => {

@@ -6,7 +6,6 @@ import android.content.pm.*;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
-import android.text.InputType;
 import android.widget.*;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.Plugin;
@@ -25,7 +24,7 @@ import org.json.JSONObject;
 public class AppUpdates extends Plugin {
     private final AtomicBoolean running = new AtomicBoolean();
     private SharedPreferences prefs;
-    private String base() { return prefs.getString("source",""); }
+    private String base() { return "https://yossiyosko-lgtm.github.io/yeshiva-ops/"; }
     private boolean active() { return !getActivity().isFinishing() && !getActivity().isDestroyed(); }
     private void ui(Runnable action) {
         getActivity().runOnUiThread(() -> { if(active()) action.run(); });
@@ -37,40 +36,18 @@ public class AppUpdates extends Plugin {
     }
     @Override protected void handleOnNewIntent(Intent i) { ui(()->link(i)); }
     @Override protected void handleOnResume() {
-        if(!base().isEmpty() && System.currentTimeMillis()-prefs.getLong("checked",0)>21600000L) check(false);
+        if(System.currentTimeMillis()-prefs.getLong("checked",0)>21600000L) check(false);
     }
     private void link(Intent intent) {
         Uri u=intent.getData();
         if(u==null||!"yeshivaops".equals(u.getScheme())||!"updates".equals(u.getHost()))return;
-        String source=u.getQueryParameter("source");
-        if(source!=null)configure(source);
-    }
-    private void configure(String source) {
-        try{
-            URI url=new URI(source.trim()).normalize();
-            if(!"https".equals(url.getScheme())||url.getHost()==null||url.getUserInfo()!=null||
-                url.getQuery()!=null||url.getFragment()!=null)throw new Exception();
-            String path=url.toASCIIString();
-            String site=path.endsWith("/")?path:path+"/";
-            new AlertDialog.Builder(getActivity()).setTitle("חיבור לעדכוני הישיבה")
-                .setMessage("לאשר רק אם זהו האתר הרשמי שקיבלת מהישיבה. האפליקציה תבדוק ותוריד עדכונים בפתיחה.\n"+site)
-                .setPositiveButton("חיבור",(d,w)->{if(!running.get()){prefs.edit().putString("source",site).putLong("checked",0).apply();check(true);}else message("בדיקה כבר מתבצעת");})
-                .setNegativeButton("ביטול",null).show();
-        }catch(Exception e){message("יש להזין כתובת HTTPS של אתר הישיבה");}
-    }
-    private void address(){
-        EditText field=new EditText(getActivity());
-        field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-        field.setText(base());field.setHint("https://…/");
-        new AlertDialog.Builder(getActivity()).setTitle("כתובת אתר הישיבה").setView(field)
-            .setPositiveButton("המשך",(d,w)->configure(field.getText().toString())).setNegativeButton("ביטול",null).show();
+        check(true);
     }
     @PluginMethod public void panel(PluginCall call){
         ui(()->{
-            String[] options={"בדיקת עדכון עכשיו","הורדה ידנית בדפדפן","הגדרת כתובת עדכונים","עזרה בהתקנה ובמכשירי Samsung"};
+            String[] options={"בדיקת עדכון עכשיו","הורדה ידנית בדפדפן","עזרה בהתקנה ובמכשירי Samsung"};
             new AlertDialog.Builder(getActivity()).setTitle("עדכוני אפליקציה").setItems(options,(d,n)->{
-                if(n==3)help();
-                else if(n==2||base().isEmpty())address();
+                if(n==2)help();
                 else if(n==0)check(true);
                 else try{getActivity().startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(base()+"android/Yeshiva-Ops.apk")));}catch(Exception e){message("יש לפתוח את אתר הישיבה בדפדפן");}
             }).show();
@@ -135,7 +112,7 @@ public class AppUpdates extends Plugin {
                     .setMessage("גרסה "+next.versionName+" · שמרו שינויים פתוחים לפני ההתקנה.")
                     .setPositiveButton("התקנה",(d,w)->install(apk)).setNegativeButton("אחר כך",null).show());
             }catch(SecurityException e){message("אימות העדכון נכשל. אין להתקין את הקובץ.");}
-            catch(Exception e){if(manual)message("העדכון לא זמין. בדקו את כתובת האתר או נסו הורדה ידנית.");}
+            catch(Exception e){if(manual)message("העדכון לא זמין. בדקו את החיבור או נסו הורדה ידנית.");}
             finally{running.set(false);}
         }).start();
     }

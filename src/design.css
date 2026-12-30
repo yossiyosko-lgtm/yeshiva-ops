@@ -431,3 +431,35 @@ body button:active:not(:disabled) {
     transform: none;
   }
 }
+.cloudPanel {
+  margin: auto;
+  width: min(94vw, 440px);
+  padding: 22px;
+  color: #123b43;
+}
+.cloudPanel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cloudPanel p,
+.cloudPanel small {
+  margin-block: 14px;
+  display: block;
+}
+.cloudPanel button {
+  margin-block: 6px;
+}
+.cloudBtn span {
+  text-align: start;
+  min-width: 0;
+}
+.cloudBtn small {
+  color: inherit;
+  font-size: 12px;
+  display: block;
+  max-width: 155px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}

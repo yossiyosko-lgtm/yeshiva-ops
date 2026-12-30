@@ -16,6 +16,7 @@ db.version(2).stores({
 });
 db.version(3).stores({ notes: "id,updated_at" });
 db.version(4).stores({ checklist_folders: "id,parent_id" });
+db.version(5).stores({ cloud_meta: "id" });
 export const changes = new EventTarget();
 export const id = () => crypto.randomUUID();
 export const now = () => new Date().toISOString();
@@ -89,29 +90,7 @@ export function change(
       }
     }
     if (!old.length) return;
-    const refs: Record<string, Key> = {
-      supplier_id: "suppliers",
-      preferred_supplier_id: "suppliers",
-      backup_supplier_id: "suppliers",
-      assigned_supplier_id: "suppliers",
-      folder_id: "inventory_folders",
-      checklist_folder_id: "checklist_folders",
-      count_id: "stock_counts",
-      product_id: "products",
-      linked_product_id: "products",
-      order_id: "orders",
-      related_order_id: "orders",
-      template_id: "checklist_templates",
-      reverted_by_id: "inventory_movements",
-    };
-    for (const k of names)
-      for (const row of s[k])
-        for (const [field, val] of Object.entries(row))
-          if (val && refs[field])
-            check(
-              s[refs[field]].some((x) => x.id === val),
-              "קיימת רשומה תלויה. יש לבטל אותה תחילה",
-            );
+    validateRefs(s);
     const stamp = new Date(
       Math.max(
         Date.now(),
@@ -209,4 +188,30 @@ export function remove(key: Key, row: Tables[Key]) {
           ? row.item_name
           : "",
   );
+}
+
+export function validateRefs(s: State) {
+  const refs: Record<string, Key> = {
+    supplier_id: "suppliers",
+    preferred_supplier_id: "suppliers",
+    backup_supplier_id: "suppliers",
+    assigned_supplier_id: "suppliers",
+    folder_id: "inventory_folders",
+    checklist_folder_id: "checklist_folders",
+    count_id: "stock_counts",
+    product_id: "products",
+    linked_product_id: "products",
+    order_id: "orders",
+    related_order_id: "orders",
+    template_id: "checklist_templates",
+    reverted_by_id: "inventory_movements",
+  };
+  for (const k of names)
+    for (const row of s[k])
+      for (const [field, val] of Object.entries(row))
+        if (val && refs[field])
+          check(
+            s[refs[field]].some((x) => x.id === val),
+            "קיימת רשומה תלויה. יש לבטל אותה תחילה",
+          );
 }
